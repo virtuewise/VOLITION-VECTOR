@@ -93,6 +93,8 @@ jobs:
         run: npm install --global --allow-scripts=pnpm pnpm@12.18.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Diagnostic Prettier output (temporary)
+        run: pnpm exec prettier apps/api/governance/opportunity-equity-measurement.ts
       - name: Security audit
         run: pnpm audit --audit-level=moderate
       - name: Formatting
