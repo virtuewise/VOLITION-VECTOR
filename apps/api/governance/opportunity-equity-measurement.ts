@@ -4,11 +4,7 @@ export const OPPORTUNITY_EQUITY_GROUPING =
   "country-and-opportunity-type" as const;
 
 export type OpportunityEquityOpportunityType =
-  | "employment"
-  | "project"
-  | "tender"
-  | "partnership"
-  | "volunteering";
+  "employment" | "project" | "tender" | "partnership" | "volunteering";
 
 export interface OpportunityEquityAggregateCellInput {
   readonly countryCode: string;
@@ -56,8 +52,7 @@ export interface OpportunityEquityReport {
   readonly reportedCellCount: number;
   readonly suppressedCellCount: number;
   readonly cells: readonly (
-    | OpportunityEquityReportedCell
-    | OpportunityEquitySuppressedCell
+    OpportunityEquityReportedCell | OpportunityEquitySuppressedCell
   )[];
 }
 
@@ -95,7 +90,7 @@ function assertOnlyKeys(
 function readTimestamp(value: unknown, label: string): string {
   if (
     typeof value !== "string" ||
-    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$/.test(
+    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/.test(
       value,
     )
   ) {
@@ -110,19 +105,13 @@ function readTimestamp(value: unknown, label: string): string {
 }
 
 function readCount(value: unknown, label: string): number {
-  if (
-    typeof value !== "number" ||
-    !Number.isSafeInteger(value) ||
-    value < 0
-  ) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(label + " must be a non-negative safe integer.");
   }
   return value;
 }
 
-function readOpportunityType(
-  value: unknown,
-): OpportunityEquityOpportunityType {
+function readOpportunityType(value: unknown): OpportunityEquityOpportunityType {
   if (
     typeof value !== "string" ||
     !OPPORTUNITY_TYPES.includes(value as OpportunityEquityOpportunityType)
@@ -152,8 +141,7 @@ function isSuppressed(cell: OpportunityEquityAggregateCellInput): boolean {
   return (
     cell.eligibleParticipants < OPPORTUNITY_EQUITY_MINIMUM_COHORT_SIZE ||
     counts.some(
-      (count) =>
-        count > 0 && count < OPPORTUNITY_EQUITY_MINIMUM_COHORT_SIZE,
+      (count) => count > 0 && count < OPPORTUNITY_EQUITY_MINIMUM_COHORT_SIZE,
     )
   );
 }
@@ -243,8 +231,7 @@ export function createOpportunityEquityReport(
     if (
       normalized.exposedParticipants > normalized.eligibleParticipants ||
       normalized.appliedParticipants > normalized.exposedParticipants ||
-      normalized.qualifiedResponseParticipants >
-        normalized.appliedParticipants
+      normalized.qualifiedResponseParticipants > normalized.appliedParticipants
     ) {
       throw new RangeError(
         "Participant counts must follow the eligible, exposed, applied and qualified-response funnel.",
@@ -281,8 +268,7 @@ export function createOpportunityEquityReport(
       exposedParticipants: cell.exposedParticipants,
       appliedParticipants: cell.appliedParticipants,
       qualifiedResponseParticipants: cell.qualifiedResponseParticipants,
-      exposureRate:
-        cell.exposedParticipants / cell.eligibleParticipants,
+      exposureRate: cell.exposedParticipants / cell.eligibleParticipants,
       applicationRate:
         cell.exposedParticipants === 0
           ? null
@@ -290,8 +276,7 @@ export function createOpportunityEquityReport(
       qualifiedResponseRate:
         cell.appliedParticipants === 0
           ? null
-          : cell.qualifiedResponseParticipants /
-            cell.appliedParticipants,
+          : cell.qualifiedResponseParticipants / cell.appliedParticipants,
     };
   });
 
