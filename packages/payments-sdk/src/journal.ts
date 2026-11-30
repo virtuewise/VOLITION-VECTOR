@@ -63,11 +63,7 @@ function asRecord(
   value: unknown,
   code: JournalEntryValidationCode,
 ): UnknownRecord {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new JournalEntryValidationError(code);
   }
 
