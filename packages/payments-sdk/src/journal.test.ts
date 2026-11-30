@@ -181,6 +181,26 @@ describe("assertBalancedJournalEntry", () => {
     ).toThrow(expect.objectContaining({ code: "unsupported_field" }));
   });
 
+  it("rejects accessors and symbol properties", () => {
+    const accessorEntry = { ...balancedEntry };
+    Object.defineProperty(accessorEntry, "currency", {
+      enumerable: true,
+      get: () => "EUR",
+    });
+
+    const symbolEntry = {
+      ...balancedEntry,
+      [Symbol("untrusted-metadata")]: "value",
+    };
+
+    expect(() => assertBalancedJournalEntry(accessorEntry)).toThrow(
+      expect.objectContaining({ code: "unsupported_field" }),
+    );
+    expect(() => assertBalancedJournalEntry(symbolEntry)).toThrow(
+      expect.objectContaining({ code: "unsupported_field" }),
+    );
+  });
+
   it("rejects malformed line values and invalid sides", () => {
     expect(() =>
       assertBalancedJournalEntry({
