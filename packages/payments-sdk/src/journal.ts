@@ -14,7 +14,10 @@ export interface JournalEntryDraft {
   readonly idempotencyKey: string;
   readonly referenceType: string;
   readonly referenceId: string;
-  /** Three-letter uppercase currency-code format; ISO 4217 membership is external. */
+  /**
+   * Three-letter uppercase currency-code format; ISO 4217 membership is
+   * external.
+   */
   readonly currency: string;
   readonly lines: readonly JournalLineDraft[];
 }
@@ -56,14 +59,20 @@ const ACCOUNT_CODE_PATTERN = /^[a-z][a-z0-9_]{1,79}$/;
  * Require a plain data object. Journal drafts are untrusted boundary input,
  * not class instances or objects with custom prototypes.
  */
-function asRecord(value: unknown, code: JournalEntryValidationCode): UnknownRecord {
+function asRecord(
+  value: unknown,
+  code: JournalEntryValidationCode,
+): UnknownRecord {
   if (
     typeof value !== "object" ||
     value === null ||
-    Array.isArray(value) ||
-    (Object.getPrototypeOf(value) !== Object.prototype &&
-      Object.getPrototypeOf(value) !== null)
+    Array.isArray(value)
   ) {
+    throw new JournalEntryValidationError(code);
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
     throw new JournalEntryValidationError(code);
   }
 
@@ -75,8 +84,18 @@ function assertOnlyKeys(
   allowed: readonly string[],
 ): void {
   const allowedKeys = new Set(allowed);
-  for (const key of Object.keys(value)) {
-    if (!allowedKeys.has(key)) {
+
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string" || !allowedKeys.has(key)) {
+      throw new JournalEntryValidationError("unsupported_field");
+    }
+
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (
+      descriptor === undefined ||
+      !descriptor.enumerable ||
+      !("value" in descriptor)
+    ) {
       throw new JournalEntryValidationError("unsupported_field");
     }
   }
