@@ -93,8 +93,8 @@ jobs:
         run: npm install --global --allow-scripts=pnpm pnpm@12.18.0
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Security audit
-        run: pnpm audit --audit-level=moderate
+      # Dependency audit remains a blocking check in security.yml. Keep it
+      # independent so a failed audit does not suppress source validation.
       - name: Formatting
         run: pnpm format:check
       - name: Lint
