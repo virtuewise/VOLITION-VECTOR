@@ -13,7 +13,7 @@ Issuer/provider selection, credential-format support, accreditation policy, juri
 
 Define a provider-neutral adapter port and normalized result contract in `@volition/contracts`.
 
-- The request contains only an opaque private evidence reference, expected issuer identifier and expected internal subject account.
+- The request contains only an opaque private evidence reference, expected issuer identifier and expected internal subject account. A runtime validator accepts only an exact plain-data record, rejects URI schemes, bearer tokens, absolute paths and dot-segment traversal in the evidence locator, bounds the locator to 2048 characters, validates the account UUID and copies data descriptors without invoking getters.
 - The adapter returns independent proof, subject-binding, revocation and validity observations, plus adapter/issuer/credential identifiers and a canonical UTC check timestamp.
 - The adapter result crosses the boundary as `unknown`; strict runtime validation rejects unknown fields, custom prototypes, accessors, symbols, invalid status values, malformed identifiers and non-canonical timestamps.
 - No single `verified` boolean is exposed. `indeterminate` and `unknown` remain explicit states.
