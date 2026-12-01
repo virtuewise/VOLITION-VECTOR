@@ -58,6 +58,7 @@ const RESULT_KEYS = [
   "validityStatus",
   "checkedAt",
 ] as const;
+const RESULT_KEY_SET = new Set<string>(RESULT_KEYS);
 
 const PROOF_STATUSES: readonly CredentialProofStatus[] = [
   "valid",
@@ -90,6 +91,12 @@ function isBoundedIdentifier(value: unknown): value is string {
   );
 }
 
+function isAdapterId(value: unknown): value is string {
+  return (
+    typeof value === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(value)
+  );
+}
+
 function isCanonicalUtcTimestamp(value: unknown): value is string {
   if (
     typeof value !== "string" ||
@@ -116,9 +123,7 @@ function isExactPlainRecord(
     const keys = Reflect.ownKeys(value);
     if (
       keys.length !== RESULT_KEYS.length ||
-      keys.some(
-        (key) => typeof key !== "string" || !RESULT_KEYS.includes(key as never),
-      )
+      keys.some((key) => typeof key !== "string" || !RESULT_KEY_SET.has(key))
     ) {
       return false;
     }
@@ -148,7 +153,7 @@ export function validateCredentialVerificationResult(
 
   const credentialId = input.credentialId;
   if (
-    !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(String(input.adapterId)) ||
+    !isAdapterId(input.adapterId) ||
     !isBoundedIdentifier(input.issuerId) ||
     (credentialId !== null && !isBoundedIdentifier(credentialId)) ||
     !PROOF_STATUSES.includes(input.proofStatus as CredentialProofStatus) ||
@@ -167,7 +172,7 @@ export function validateCredentialVerificationResult(
   }
 
   return {
-    adapterId: input.adapterId as string,
+    adapterId: input.adapterId,
     credentialId,
     issuerId: input.issuerId,
     proofStatus: input.proofStatus as CredentialProofStatus,
