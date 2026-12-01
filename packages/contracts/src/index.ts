@@ -7,3 +7,4 @@ export * from "./service-listing.js";
 export * from "./opportunity-application.js";
 export * from "./conversation.js";
 export * from "./project.js";
+export * from "./credential.js";
