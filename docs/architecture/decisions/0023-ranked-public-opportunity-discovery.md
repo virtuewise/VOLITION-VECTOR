@@ -26,9 +26,15 @@ The Vector Intelligence engine is planned to provide search, matching and explan
 - The rank is lexical relevance to the caller's query, not a recommendation, suitability judgment, quality score or consequential decision.
 - No model provider, embedding generation, pgvector column, background indexing job or external search integration is introduced.
 
+## Resource boundary
+
+The public read executes in a PostgreSQL `BEGIN READ ONLY` transaction and sets a transaction-local `statement_timeout` of 5000 ms before the parameterized search. The timeout bounds one database statement and is a protective resource ceiling, not a latency SLO or evidence of measured capacity. Query errors roll back; connections are discarded when BEGIN or rollback leaves transaction/protocol state uncertain. No tenant context is set for this public-view read. The limit must be revisited using measured query latency and workload before production traffic is enabled.
+
+This does not implement per-client rate limiting, bot detection, abuse scoring or a Redis limiter. Those remain separate work requiring a reviewed identity/keying, privacy, retention and operational policy.
+
 ## Deferred work
 
-Semantic/vector retrieval, field-level match explanations, user feedback controls, offline relevance evaluation, abuse controls for query traffic and any personalized matching require separate reviewed designs, privacy analysis, tests and explicit governance. They are not implemented by this ADR. The `sort` parameter is only an ordering preference; it is not a match explanation or a personalized recommendation.
+Semantic/vector retrieval, field-level match explanations, user feedback controls, offline relevance evaluation, per-client abuse controls and any personalized matching require separate reviewed designs, privacy analysis, tests and explicit governance. They are not implemented by this ADR. The `sort` parameter is only an ordering preference; it is not a match explanation or a personalized recommendation.
 
 ## Validation
 
