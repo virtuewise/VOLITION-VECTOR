@@ -60,6 +60,15 @@ const RESULT_KEYS = [
 ] as const;
 const RESULT_KEY_SET = new Set<string>(RESULT_KEYS);
 
+const REQUEST_KEYS = [
+  "credentialReference",
+  "expectedIssuerId",
+  "expectedSubjectAccountId",
+] as const;
+const REQUEST_KEY_SET = new Set<string>(REQUEST_KEYS);
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const PROOF_STATUSES: readonly CredentialProofStatus[] = [
   "valid",
   "invalid",
@@ -81,14 +90,39 @@ const VALIDITY_STATUSES: readonly CredentialValidityStatus[] = [
   "unknown",
 ];
 
-function isBoundedIdentifier(value: unknown): value is string {
+function isBoundedString(
+  value: unknown,
+  maximumLength: number,
+): value is string {
   return (
     typeof value === "string" &&
     value.length > 0 &&
-    value.length <= 512 &&
+    value.length <= maximumLength &&
     value.trim() === value &&
     !/[\u0000-\u001f\u007f]/.test(value)
   );
+}
+
+function isBoundedIdentifier(value: unknown): value is string {
+  return isBoundedString(value, 512);
+}
+
+function isOpaqueEvidenceReference(value: unknown): value is string {
+  return (
+    isBoundedString(value, 2048) &&
+    !/^[a-z][a-z0-9+.-]*:/i.test(value) &&
+    !/^[\\/]/.test(value) &&
+    !value.includes("\\") &&
+    !value.includes("?") &&
+    !value.includes("#") &&
+    !/^bearer\s/i.test(value) &&
+    !value.split("/").some((segment) => segment === "." || segment === "..")
+  );
+}
+
+function normalizeAccountId(value: unknown): AccountId | null {
+  if (typeof value !== "string" || !UUID_PATTERN.test(value)) return null;
+  return value.toLowerCase() as AccountId;
 }
 
 function isAdapterId(value: unknown): value is string {
@@ -111,6 +145,8 @@ function isCanonicalUtcTimestamp(value: unknown): value is string {
 
 function copyExactPlainRecord(
   value: unknown,
+  expectedKeys: readonly string[],
+  expectedKeySet: ReadonlySet<string>,
 ): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
@@ -122,8 +158,8 @@ function copyExactPlainRecord(
 
     const keys = Reflect.ownKeys(value);
     if (
-      keys.length !== RESULT_KEYS.length ||
-      keys.some((key) => typeof key !== "string" || !RESULT_KEY_SET.has(key))
+      keys.length !== expectedKeys.length ||
+      keys.some((key) => typeof key !== "string" || !expectedKeySet.has(key))
     ) {
       return null;
     }
@@ -151,6 +187,38 @@ function copyExactPlainRecord(
 }
 
 /**
+ * Validate an adapter request before any private-object access occurs.
+ * Evidence references are opaque storage keys, never URLs, URI schemes,
+ * bearer tokens or path-traversal expressions. Account IDs are canonicalized.
+ */
+export function validateCredentialVerificationRequest(
+  input: unknown,
+): CredentialVerificationRequest | null {
+  const request = copyExactPlainRecord(input, REQUEST_KEYS, REQUEST_KEY_SET);
+  if (request === null) return null;
+
+  const credentialReference = request.credentialReference;
+  const expectedIssuerId = request.expectedIssuerId;
+  const expectedSubjectAccountId = normalizeAccountId(
+    request.expectedSubjectAccountId,
+  );
+
+  if (
+    !isOpaqueEvidenceReference(credentialReference) ||
+    !isBoundedIdentifier(expectedIssuerId) ||
+    expectedSubjectAccountId === null
+  ) {
+    return null;
+  }
+
+  return {
+    credentialReference,
+    expectedIssuerId,
+    expectedSubjectAccountId,
+  };
+}
+
+/**
  * Validate an adapter response before it enters application/domain code.
  * Unknown, malformed, accessor-backed and extended objects fail closed.
  * Values are copied from own data descriptors; source getters are not invoked.
@@ -158,7 +226,7 @@ function copyExactPlainRecord(
 export function validateCredentialVerificationResult(
   input: unknown,
 ): CredentialVerificationResult | null {
-  const result = copyExactPlainRecord(input);
+  const result = copyExactPlainRecord(input, RESULT_KEYS, RESULT_KEY_SET);
   if (result === null) return null;
 
   const credentialId = result.credentialId;
