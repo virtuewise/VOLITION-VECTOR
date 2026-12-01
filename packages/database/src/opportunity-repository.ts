@@ -6,6 +6,12 @@ import {
   type TenantTransactionClient,
 } from "./tenant-transaction.js";
 
+/**
+ * Hard upper bound for one public discovery statement. This is a protective
+ * resource ceiling, not a latency SLO; tune only from measured workload.
+ */
+const PUBLIC_SEARCH_STATEMENT_TIMEOUT = "5000ms";
+
 export type OpportunityType =
   "employment" | "project" | "tender" | "partnership" | "volunteering";
 export type OpportunitySort = "relevance" | "recent";
@@ -725,8 +731,27 @@ export class PostgresOpportunityRepository {
     }
 
     const connection = await this.pool.connect();
+    let transactionStarted = false;
     let releaseError: Error | undefined;
     try {
+      try {
+        await connection.query("BEGIN READ ONLY");
+        transactionStarted = true;
+      } catch (error) {
+        // BEGIN may have reached PostgreSQL even if its response was lost.
+        // Never return a connection with uncertain transaction state to the pool.
+        releaseError =
+          error instanceof Error
+            ? error
+            : new Error("Failed to begin public search transaction.");
+        throw error;
+      }
+
+      await connection.query(
+        "SELECT set_config('statement_timeout', $1, true)",
+        [PUBLIC_SEARCH_STATEMENT_TIMEOUT],
+      );
+
       const result = await connection.query(
         `SELECT
            id,
@@ -752,14 +777,24 @@ export class PostgresOpportunityRepository {
          LIMIT $3 OFFSET $4`,
         [input.opportunityType ?? null, query, limit, offset, sort],
       );
+      await connection.query("COMMIT");
+      transactionStarted = false;
       return (result.rows as readonly PublicOpportunityRow[]).map(
         mapPublicOpportunity,
       );
     } catch (error) {
-      releaseError =
-        error instanceof Error
-          ? error
-          : new Error("Public opportunity query failed.");
+      if (transactionStarted) {
+        try {
+          await connection.query("ROLLBACK");
+        } catch (rollbackError) {
+          // Keep the original query error, but discard a connection whose
+          // transaction/protocol state could not be restored.
+          releaseError =
+            rollbackError instanceof Error
+              ? rollbackError
+              : new Error("Failed to roll back public search transaction.");
+        }
+      }
       throw error;
     } finally {
       connection.release(releaseError);
