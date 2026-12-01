@@ -26,4 +26,4 @@ independently from dependency auditing. The dependency audit and dependency
 review remain blocking checks in `.github/workflows/security.yml`; a passing
 source-validation job never substitutes for a failed or missing security
 check. This separation preserves diagnostic evidence when a known dependency
-advisory blocks a branch.
+advisory blocks a branch. Repository administrators must configure quality, database-integration, security and CodeQL checks as required status checks in the approved branch-protection/ruleset policy; workflow presence alone does not enforce a merge gate.
