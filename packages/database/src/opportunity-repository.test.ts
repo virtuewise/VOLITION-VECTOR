@@ -278,7 +278,10 @@ describe("PostgresOpportunityRepository", () => {
   it("rolls back a timed-out public search and safely releases the connection", async () => {
     const queryFailure = new Error("statement timeout");
     const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
-    query.mockRejectedValueOnce(queryFailure);
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(queryFailure);
     const release = vi.fn();
     const connection: TenantConnection = { query, release };
     const pool: TenantConnectionPool = {
@@ -304,8 +307,11 @@ describe("PostgresOpportunityRepository", () => {
     const queryFailure = new Error("statement timeout");
     const rollbackFailure = new Error("connection lost during rollback");
     const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
-    query.mockRejectedValueOnce(queryFailure);
-    query.mockRejectedValueOnce(rollbackFailure);
+    query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(queryFailure)
+      .mockRejectedValueOnce(rollbackFailure);
     const release = vi.fn();
     const connection: TenantConnection = { query, release };
     const pool: TenantConnectionPool = {
