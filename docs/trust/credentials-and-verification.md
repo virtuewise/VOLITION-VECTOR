@@ -24,6 +24,7 @@ W3C Verifiable Credentials, Open Badges and European Digital Credentials for Lea
 The first implementation increment defines a provider-neutral TypeScript port in `@volition/contracts`:
 
 - Requests carry an opaque private evidence reference, an expected issuer identifier and the internal subject account. The reference is not a URL, signed URL, bearer token or evidence payload.
+- The request validator rejects URI schemes, absolute paths, path traversal, control characters, oversized references, unknown fields and malformed account UUIDs before an adapter is called.
 - An adapter returns separate proof, subject-binding, revocation and validity observations. It does not return a generic `verified: true` flag.
 - Adapter output is accepted as `unknown` and must pass strict runtime validation before domain use. Unknown, malformed, extended, accessor-backed or non-canonical results are rejected.
 - `indeterminate`, `unknown`, expired, revoked and mismatched observations remain distinct; callers must never coerce them into success.
