@@ -275,78 +275,87 @@ describe("PostgresOpportunityRepository", () => {
     ]);
   });
 
-  it("rolls back a timed-out public search and safely releases the connection", async () => {
-    const queryFailure = new Error("statement timeout");
-    const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
-    query
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockRejectedValueOnce(queryFailure);
-    const release = vi.fn();
-    const connection: TenantConnection = { query, release };
-    const pool: TenantConnectionPool = {
-      connect: vi.fn(async () => connection),
-    };
-    const repository = new PostgresOpportunityRepository(pool, () => true);
+  it(
+    "rolls back a timed-out public search and safely releases the connection",
+    async () => {
+      const queryFailure = new Error("statement timeout");
+      const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
+      query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockRejectedValueOnce(queryFailure);
+      const release = vi.fn();
+      const connection: TenantConnection = { query, release };
+      const pool: TenantConnectionPool = {
+        connect: vi.fn(async () => connection),
+      };
+      const repository = new PostgresOpportunityRepository(pool, () => true);
 
-    await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
-      queryFailure,
-    );
+      await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
+        queryFailure,
+      );
 
-    expect(query.mock.calls.map(([statement]) => statement)).toEqual([
-      "BEGIN READ ONLY",
-      "SELECT set_config('statement_timeout', $1, true)",
-      expect.stringContaining("FROM public_opportunities"),
-      "ROLLBACK",
-    ]);
-    expect(query.mock.calls[1]?.[1]).toEqual(["5000ms"]);
-    expect(release).toHaveBeenCalledWith(undefined);
-  });
+      expect(query.mock.calls.map(([statement]) => statement)).toEqual([
+        "BEGIN READ ONLY",
+        "SELECT set_config('statement_timeout', $1, true)",
+        expect.stringContaining("FROM public_opportunities"),
+        "ROLLBACK",
+      ]);
+      expect(query.mock.calls[1]?.[1]).toEqual(["5000ms"]);
+      expect(release).toHaveBeenCalledWith(undefined);
+    },
+  );
 
-  it("discards a public-search connection when rollback fails", async () => {
-    const queryFailure = new Error("statement timeout");
-    const rollbackFailure = new Error("connection lost during rollback");
-    const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
-    query
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockRejectedValueOnce(queryFailure)
-      .mockRejectedValueOnce(rollbackFailure);
-    const release = vi.fn();
-    const connection: TenantConnection = { query, release };
-    const pool: TenantConnectionPool = {
-      connect: vi.fn(async () => connection),
-    };
-    const repository = new PostgresOpportunityRepository(pool, () => true);
+  it(
+    "discards a public-search connection when rollback fails",
+    async () => {
+      const queryFailure = new Error("statement timeout");
+      const rollbackFailure = new Error("connection lost during rollback");
+      const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
+      query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockRejectedValueOnce(queryFailure)
+        .mockRejectedValueOnce(rollbackFailure);
+      const release = vi.fn();
+      const connection: TenantConnection = { query, release };
+      const pool: TenantConnectionPool = {
+        connect: vi.fn(async () => connection),
+      };
+      const repository = new PostgresOpportunityRepository(pool, () => true);
 
-    await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
-      queryFailure,
-    );
+      await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
+        queryFailure,
+      );
 
-    expect(query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
-    expect(release).toHaveBeenCalledWith(rollbackFailure);
-  });
+      expect(query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
+      expect(release).toHaveBeenCalledWith(rollbackFailure);
+    },
+  );
 
-  it("discards a public-search connection when BEGIN has uncertain state", async () => {
-    const beginFailure = new Error("connection lost during BEGIN");
-    const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
-    query.mockRejectedValueOnce(beginFailure);
-    const release = vi.fn();
-    const connection: TenantConnection = { query, release };
-    const pool: TenantConnectionPool = {
-      connect: vi.fn(async () => connection),
-    };
-    const repository = new PostgresOpportunityRepository(pool, () => true);
+  it(
+    "discards a public-search connection when BEGIN has uncertain state",
+    async () => {
+      const beginFailure = new Error("connection lost during BEGIN");
+      const query = vi.fn(async () => ({ rows: [] as readonly unknown[] }));
+      query.mockRejectedValueOnce(beginFailure);
+      const release = vi.fn();
+      const connection: TenantConnection = { query, release };
+      const pool: TenantConnectionPool = {
+        connect: vi.fn(async () => connection),
+      };
+      const repository = new PostgresOpportunityRepository(pool, () => true);
 
-    await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
-      beginFailure,
-    );
+      await expect(repository.listPublic({ query: "climate" })).rejects.toBe(
+        beginFailure,
+      );
 
-    expect(query.mock.calls.map(([statement]) => statement)).toEqual([
-      "BEGIN READ ONLY",
-    ]);
-    expect(release).toHaveBeenCalledWith(beginFailure);
-  });
+      expect(query.mock.calls.map(([statement]) => statement)).toEqual([
+        "BEGIN READ ONLY",
+      ]);
+      expect(release).toHaveBeenCalledWith(beginFailure);
+    },
+  );
 
   it("rejects relevance ordering without a search query before connecting", async () => {
     const { pool, connect } = createTransactionalPool([]);
