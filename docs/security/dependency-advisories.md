@@ -8,12 +8,37 @@ alerts have been dismissed or that the repository has no other vulnerabilities.
 
 ## Newly published cross-spawn advisory — 2026-12-01
 
-- **GHSA-ghv9-86vm-4v8m / CVE-2026-137199 (Critical, CVSS 9.2):** the GitHub-reviewed advisory published on 2026-12-01 identifies `cross-spawn` versions `>=7.0.0 <7.1.0` and versions before `6.0.7` as affected. The fixed versions are `7.1.0` and `6.0.7`, respectively.
-- The previous PR #71 lockfile resolved `cross-spawn@7.0.6` through ESLint and Expo/React Native toolchain paths. The fresh 2026-12-01 pnpm audit therefore found a critical dependency path; it also found the existing main-branch `glob@14.0.2` path. PR #71's generated lockfile already removes the `glob` package, but its `cross-spawn` path required remediation.
-- PR #71 adds the compatibility-scoped pnpm override `cross-spawn@^7.0.0 -> 7.1.0`. The registry-enabled [lockfile-refresh run 46611187946](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46611187946) completed successfully with pinned `pnpm@12.18.0` and generated commit `41ebd405dafb6c37464c1223572009d03e8727b2`. Inspection of that generated lockfile confirms `cross-spawn@7.1.0`, no `cross-spawn@7.0.6`, and no package named `glob`; the Expo minimatch 10.2.6 exception remains unchanged. The lockfile was not hand-edited.
-- **Status at this record update: package-tree remediation verified; full CI pending.** The PR checks created by the automation-authored lockfile commit returned `action_required` without jobs and could not be retried through the connected integration. A subsequent human-authored documentation update is triggering fresh pull-request workflows. Do not mark the advisory mitigated until frozen install, formatting, lint, typecheck, tests, build and security workflows pass on the exact updated PR head, and live Dependabot state is rechecked by an authorized administrator.
-- Upstream evidence: [GitHub Advisory GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [cross-spawn 7.1.0 release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.0). The patch release is compatible with the 7.x dependency ranges currently present in the workspace lockfile; any additional 6.x path must be inspected separately.
-
+- **GHSA-ghv9-86vm-4v8m / CVE-2026-137199 (Critical, CVSS 9.2):** the
+  GitHub-reviewed advisory published on 2026-12-01 identifies
+  `cross-spawn` versions `>=7.0.0 <7.1.0` and versions before `6.0.7`
+  as affected. The fixed versions are `7.1.0` and `6.0.7`, respectively.
+- The previous PR #71 lockfile resolved `cross-spawn@7.0.6` through ESLint
+  and Expo/React Native toolchain paths. The fresh 2026-12-01 pnpm audit
+  therefore found a critical dependency path; it also found the existing
+  main-branch `glob@14.0.2` path. PR #71's generated lockfile already
+  removes the `glob` package, but its `cross-spawn` path required
+  remediation.
+- PR #71 adds the compatibility-scoped pnpm override
+  `cross-spawn@^7.0.0 -> 7.1.0`. The registry-enabled
+  [lockfile-refresh run 46611187946](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46611187946)
+  completed successfully with pinned `pnpm@12.18.0` and generated commit
+  `41ebd405dafb6c37464c1223572009d03e8727b2`. Inspection of that generated
+  lockfile confirms `cross-spawn@7.1.0`, no `cross-spawn@7.0.6`, and no
+  package named `glob`; the Expo minimatch 10.2.6 exception remains
+  unchanged. The lockfile was not hand-edited.
+- **Status at this record update: package-tree remediation verified; full CI
+  pending.** The PR checks created by the automation-authored lockfile commit
+  returned `action_required` without jobs and could not be retried through
+  the connected integration. A subsequent human-authored documentation
+  update is triggering fresh pull-request workflows. Do not mark the advisory
+  mitigated until frozen install, formatting, lint, typecheck, tests, build
+  and security workflows pass on the exact updated PR head, and live
+  Dependabot state is rechecked by an authorized administrator.
+- Upstream evidence: [GitHub Advisory GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+  [cross-spawn 7.1.0 release](https://github.com/moxystudio/node-cross-spawn/releases/tag/v7.1.0).
+  The patch release is compatible with the 7.x dependency ranges currently
+  present in the workspace lockfile; any additional 6.x path must be
+  inspected separately.
 
 ## Advisory status correction — 2026-11-19
 
