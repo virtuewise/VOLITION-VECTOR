@@ -55,7 +55,8 @@ describe("validateCredentialVerificationResult", () => {
   );
 
   it("rejects missing and unknown fields", () => {
-    const { issuerId: _issuerId, ...missingIssuer } = validResult;
+    const missingIssuer: Record<string, unknown> = { ...validResult };
+    delete missingIssuer.issuerId;
     expect(validateCredentialVerificationResult(missingIssuer)).toBeNull();
     expect(
       validateCredentialVerificationResult({
