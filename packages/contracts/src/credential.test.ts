@@ -29,13 +29,13 @@ describe("validateCredentialVerificationRequest", () => {
   it(
     "accepts an opaque private evidence key and canonicalizes the account UUID",
     () => {
-    expect(
-      validateCredentialVerificationRequest({
-        ...validRequest,
-        expectedSubjectAccountId:
-          validRequest.expectedSubjectAccountId.toUpperCase(),
-      }),
-    ).toEqual(validRequest);
+      expect(
+        validateCredentialVerificationRequest({
+          ...validRequest,
+          expectedSubjectAccountId:
+            validRequest.expectedSubjectAccountId.toUpperCase(),
+        }),
+      ).toEqual(validRequest);
     },
   );
 
@@ -93,18 +93,20 @@ describe("validateCredentialVerificationRequest", () => {
   it(
     "rejects accessor-backed request fields without invoking getters",
     () => {
-    let getterCalled = false;
-    const accessorRequest = { ...validRequest };
-    Object.defineProperty(accessorRequest, "credentialReference", {
-      enumerable: true,
-      get() {
-        getterCalled = true;
-        return validRequest.credentialReference;
-      },
-    });
+      let getterCalled = false;
+      const accessorRequest = { ...validRequest };
+      Object.defineProperty(accessorRequest, "credentialReference", {
+        enumerable: true,
+        get() {
+          getterCalled = true;
+          return validRequest.credentialReference;
+        },
+      });
 
-    expect(validateCredentialVerificationRequest(accessorRequest)).toBeNull();
-    expect(getterCalled).toBe(false);
+      expect(
+        validateCredentialVerificationRequest(accessorRequest),
+      ).toBeNull();
+      expect(getterCalled).toBe(false);
     },
   );
 
