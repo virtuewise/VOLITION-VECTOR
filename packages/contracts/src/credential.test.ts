@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  validateCredentialVerificationRequest,
   validateCredentialVerificationResult,
+  type CredentialVerificationRequest,
   type CredentialVerificationResult,
 } from "./credential.js";
+import type { AccountId } from "./identity.js";
+
+const validRequest = {
+  credentialReference: "trust-evidence/2026/11/opaque-object-123",
+  expectedIssuerId: "did:web:issuer.example",
+  expectedSubjectAccountId:
+    "11111111-1111-4111-8111-111111111111" as AccountId,
+} satisfies CredentialVerificationRequest;
 
 const validResult = {
   adapterId: "w3c-vc",
@@ -14,6 +24,108 @@ const validResult = {
   validityStatus: "current",
   checkedAt: "2026-12-01T08:30:00.000Z",
 } satisfies CredentialVerificationResult;
+
+describe("validateCredentialVerificationRequest", () => {
+  it("accepts an opaque private evidence key and canonicalizes the account UUID", () => {
+    expect(
+      validateCredentialVerificationRequest({
+        ...validRequest,
+        expectedSubjectAccountId:
+          validRequest.expectedSubjectAccountId.toUpperCase(),
+      }),
+    ).toEqual(validRequest);
+  });
+
+  it.each([
+    "https://evidence.example/private/object",
+    "s3://private-bucket/object",
+    "/absolute/private/object",
+    "../private/object",
+    "trust-evidence/../private/object",
+    "Bearer secret-token",
+    " ",
+    "x".repeat(2049),
+    "evidence\\private\\object",
+    "evidence/private?download=1",
+    "evidence/private#fragment",
+  ])("rejects a non-opaque or unsafe evidence reference: %s", (credentialReference) => {
+    expect(
+      validateCredentialVerificationRequest({
+        ...validRequest,
+        credentialReference,
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects invalid issuer identifiers and non-UUID subject accounts", () => {
+    expect(
+      validateCredentialVerificationRequest({
+        ...validRequest,
+        expectedIssuerId: "issuer\nforged",
+      }),
+    ).toBeNull();
+    expect(
+      validateCredentialVerificationRequest({
+        ...validRequest,
+        expectedSubjectAccountId: "account-123",
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects missing and unknown request fields", () => {
+    const missingIssuer: Record<string, unknown> = { ...validRequest };
+    delete missingIssuer.expectedIssuerId;
+    expect(validateCredentialVerificationRequest(missingIssuer)).toBeNull();
+    expect(
+      validateCredentialVerificationRequest({
+        ...validRequest,
+        accessToken: "secret",
+      }),
+    ).toBeNull();
+  });
+
+  it("rejects accessor-backed request fields without invoking getters", () => {
+    let getterCalled = false;
+    const accessorRequest = { ...validRequest };
+    Object.defineProperty(accessorRequest, "credentialReference", {
+      enumerable: true,
+      get() {
+        getterCalled = true;
+        return validRequest.credentialReference;
+      },
+    });
+
+    expect(validateCredentialVerificationRequest(accessorRequest)).toBeNull();
+    expect(getterCalled).toBe(false);
+  });
+
+  it("rejects custom prototypes, symbols and non-enumerable properties", () => {
+    const custom = Object.assign(
+      Object.create({ inherited: true }) as object,
+      validRequest,
+    );
+    const withSymbol = {
+      ...validRequest,
+      [Symbol("metadata")]: "private",
+    };
+    const withHidden = { ...validRequest };
+    Object.defineProperty(withHidden, "hidden", { value: "metadata" });
+
+    expect(validateCredentialVerificationRequest(custom)).toBeNull();
+    expect(validateCredentialVerificationRequest(withSymbol)).toBeNull();
+    expect(validateCredentialVerificationRequest(withHidden)).toBeNull();
+  });
+
+  it("accepts a null-prototype request record", () => {
+    const nullPrototype = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      validRequest,
+    );
+    expect(validateCredentialVerificationRequest(nullPrototype)).toEqual(
+      validRequest,
+    );
+  });
+});
 
 describe("validateCredentialVerificationResult", () => {
   it("accepts a complete normalized adapter observation", () => {
