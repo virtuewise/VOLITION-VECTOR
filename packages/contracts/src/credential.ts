@@ -109,77 +109,87 @@ function isCanonicalUtcTimestamp(value: unknown): value is string {
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
 }
 
-function isExactPlainRecord(
+function copyExactPlainRecord(
   value: unknown,
-): value is Record<string, unknown> {
+): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
+    return null;
   }
 
   try {
     const prototype = Object.getPrototypeOf(value);
-    if (prototype !== Object.prototype && prototype !== null) return false;
+    if (prototype !== Object.prototype && prototype !== null) return null;
 
     const keys = Reflect.ownKeys(value);
     if (
       keys.length !== RESULT_KEYS.length ||
       keys.some((key) => typeof key !== "string" || !RESULT_KEY_SET.has(key))
     ) {
-      return false;
+      return null;
     }
 
-    return keys.every((key) => {
-      if (typeof key !== "string") return false;
+    const copy: Record<string, unknown> = Object.create(null) as Record<
+      string,
+      unknown
+    >;
+    for (const key of keys) {
+      if (typeof key !== "string") return null;
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      return (
-        descriptor !== undefined &&
-        descriptor.enumerable &&
-        Object.prototype.hasOwnProperty.call(descriptor, "value")
-      );
-    });
+      if (
+        descriptor === undefined ||
+        !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")
+      ) {
+        return null;
+      }
+      copy[key] = descriptor.value;
+    }
+    return copy;
   } catch {
-    return false;
+    return null;
   }
 }
 
 /**
  * Validate an adapter response before it enters application/domain code.
  * Unknown, malformed, accessor-backed and extended objects fail closed.
+ * Values are copied from own data descriptors; source getters are not invoked.
  */
 export function validateCredentialVerificationResult(
   input: unknown,
 ): CredentialVerificationResult | null {
-  if (!isExactPlainRecord(input)) return null;
+  const result = copyExactPlainRecord(input);
+  if (result === null) return null;
 
-  const credentialId = input.credentialId;
+  const credentialId = result.credentialId;
   if (
-    !isAdapterId(input.adapterId) ||
-    !isBoundedIdentifier(input.issuerId) ||
+    !isAdapterId(result.adapterId) ||
+    !isBoundedIdentifier(result.issuerId) ||
     (credentialId !== null && !isBoundedIdentifier(credentialId)) ||
-    !PROOF_STATUSES.includes(input.proofStatus as CredentialProofStatus) ||
+    !PROOF_STATUSES.includes(result.proofStatus as CredentialProofStatus) ||
     !SUBJECT_BINDING_STATUSES.includes(
-      input.subjectBindingStatus as CredentialSubjectBindingStatus,
+      result.subjectBindingStatus as CredentialSubjectBindingStatus,
     ) ||
     !REVOCATION_STATUSES.includes(
-      input.revocationStatus as CredentialRevocationStatus,
+      result.revocationStatus as CredentialRevocationStatus,
     ) ||
     !VALIDITY_STATUSES.includes(
-      input.validityStatus as CredentialValidityStatus,
+      result.validityStatus as CredentialValidityStatus,
     ) ||
-    !isCanonicalUtcTimestamp(input.checkedAt)
+    !isCanonicalUtcTimestamp(result.checkedAt)
   ) {
     return null;
   }
 
   return {
-    adapterId: input.adapterId,
+    adapterId: result.adapterId,
     credentialId,
-    issuerId: input.issuerId,
-    proofStatus: input.proofStatus as CredentialProofStatus,
+    issuerId: result.issuerId,
+    proofStatus: result.proofStatus as CredentialProofStatus,
     subjectBindingStatus:
-      input.subjectBindingStatus as CredentialSubjectBindingStatus,
-    revocationStatus: input.revocationStatus as CredentialRevocationStatus,
-    validityStatus: input.validityStatus as CredentialValidityStatus,
-    checkedAt: input.checkedAt,
+      result.subjectBindingStatus as CredentialSubjectBindingStatus,
+    revocationStatus: result.revocationStatus as CredentialRevocationStatus,
+    validityStatus: result.validityStatus as CredentialValidityStatus,
+    checkedAt: result.checkedAt,
   };
 }
