@@ -18,3 +18,12 @@ Use supported stable releases only; prohibit prerelease channels and deprecated 
 ## Conventions
 
 Explicit domain boundaries; no circular dependencies; authorization never solely in frontend; validate untrusted input; UTC internally; money as integer minor units or exact decimal; idempotency for retried mutations; logs free of secrets, payment data and unnecessary personal data.
+
+## CI gate independence
+
+Run source validation (formatting, lint, strict typecheck, tests and builds)
+independently from dependency auditing. The dependency audit and dependency
+review remain blocking checks in `.github/workflows/security.yml`; a passing
+source-validation job never substitutes for a failed or missing security
+check. This separation preserves diagnostic evidence when a known dependency
+advisory blocks a branch. Repository administrators must configure quality, database-integration, security and CodeQL checks as required status checks in the approved branch-protection/ruleset policy; workflow presence alone does not enforce a merge gate.
