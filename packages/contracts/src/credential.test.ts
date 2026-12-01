@@ -26,7 +26,9 @@ const validResult = {
 } satisfies CredentialVerificationResult;
 
 describe("validateCredentialVerificationRequest", () => {
-  it("accepts an opaque private evidence key and canonicalizes the account UUID", () => {
+  it(
+    "accepts an opaque private evidence key and canonicalizes the account UUID",
+    () => {
     expect(
       validateCredentialVerificationRequest({
         ...validRequest,
@@ -34,7 +36,8 @@ describe("validateCredentialVerificationRequest", () => {
           validRequest.expectedSubjectAccountId.toUpperCase(),
       }),
     ).toEqual(validRequest);
-  });
+    },
+  );
 
   it.each([
     "https://evidence.example/private/object",
@@ -48,14 +51,17 @@ describe("validateCredentialVerificationRequest", () => {
     "evidence\\private\\object",
     "evidence/private?download=1",
     "evidence/private#fragment",
-  ])("rejects a non-opaque or unsafe evidence reference: %s", (credentialReference) => {
-    expect(
-      validateCredentialVerificationRequest({
-        ...validRequest,
-        credentialReference,
-      }),
-    ).toBeNull();
-  });
+  ])(
+    "rejects a non-opaque or unsafe evidence reference: %s",
+    (credentialReference) => {
+      expect(
+        validateCredentialVerificationRequest({
+          ...validRequest,
+          credentialReference,
+        }),
+      ).toBeNull();
+    },
+  );
 
   it("rejects invalid issuer identifiers and non-UUID subject accounts", () => {
     expect(
@@ -84,7 +90,9 @@ describe("validateCredentialVerificationRequest", () => {
     ).toBeNull();
   });
 
-  it("rejects accessor-backed request fields without invoking getters", () => {
+  it(
+    "rejects accessor-backed request fields without invoking getters",
+    () => {
     let getterCalled = false;
     const accessorRequest = { ...validRequest };
     Object.defineProperty(accessorRequest, "credentialReference", {
@@ -97,7 +105,8 @@ describe("validateCredentialVerificationRequest", () => {
 
     expect(validateCredentialVerificationRequest(accessorRequest)).toBeNull();
     expect(getterCalled).toBe(false);
-  });
+    },
+  );
 
   it("rejects custom prototypes, symbols and non-enumerable properties", () => {
     const custom = Object.assign(
