@@ -42,7 +42,8 @@ The input contract is JSON-like, not a Proxy sandbox. Callers should pass values
 
 - Existing database RLS and append-only triggers remain unchanged.
 - The repository function can be composed with domain writes without managing transaction state itself.
-- PostgresMembershipRepository and PostgresInvitationRepository are initial consumers: membership changes, invitation creation and invitation acceptance append audit records in the same tenant transaction as their domain mutations. Invitation creation records only the role and invitation identifier, not the invited email or token hash. Invitation revocation remains deferred because the current repository input has no verified actor identity; its contract and authorization boundary must be reviewed before adding an attributed event.
+- PostgresMembershipRepository and PostgresInvitationRepository are initial consumers: membership changes, invitation creation, replacement revocation and invitation acceptance append audit records in the same tenant transaction as their domain mutations. Invitation events record only the role, invitation identifier or replacement reason; they do not record the invited email or token hash.
+- Explicit invitation revocation through the separate `revokePendingInvitation` method remains deferred because its current input has no verified actor identity. Its caller contract and authorization boundary must be reviewed before adding an attributed event.
 - The helper does not automatically instrument other domains; each additional caller must explicitly integrate it and test atomic rollback.
 - Audit read APIs, actor-membership policy, event taxonomy ownership, retention, export, tamper-evident external anchoring and operational alerting remain separate reviewed work.
 - The runtime role's existing INSERT privilege is assumed; no privilege expansion is included.
