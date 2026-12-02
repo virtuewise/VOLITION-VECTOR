@@ -17,6 +17,7 @@ overrides:
   # Expo fingerprint imports the named Minimatch class/type and uses pattern,
   # negate and match; these public APIs remain in minimatch 11.0.8.
   # The lockfile guard and mobile CI verify this compatibility override.
+  # pnpm-lock-refresh.yml regenerates pnpm-lock.yaml with pinned pnpm; do not hand-edit it.
   "@expo/fingerprint>minimatch": "11.0.8"
 
 # Explicitly approve only the native build scripts required by this workspace.
