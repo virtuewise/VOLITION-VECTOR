@@ -40,6 +40,7 @@ The report intentionally emits no grand totals, marginal totals, arbitrary dimen
 
 - Input is limited to aggregate distinct-participant counts; account IDs, tenant IDs, reviewer identities, profile attributes, free text, age, gender, ethnicity, disability, religion, protected traits and arbitrary metadata are rejected.
 - Report and cell inputs must be plain own-data records; accessors, symbols, hidden fields, extended prototypes, sparse arrays and decorated arrays are rejected before field values are read.
+- This is a JSON-like input contract, not a Proxy sandbox. Callers should pass objects produced by a trusted JSON parser: reflective operations on a Proxy can execute traps, and JavaScript provides no standard side-effect-free Proxy detector.
 - Geography is country-level only. The helper checks the two-letter uppercase format; the caller must use a maintained ISO 3166-1 alpha-2 registry and must not infer geography from sensitive or proxy attributes.
 - Opportunity type is an explicit allowlist.
 - The helper does not collect events, access a database, persist a report, expose an API endpoint or make eligibility, ranking, suitability or access decisions.
