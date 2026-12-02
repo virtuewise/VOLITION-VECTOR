@@ -7,6 +7,8 @@ packages:
 
 overrides:
   "cross-spawn@^7.0.0": "7.1.0"
+  # eslint-plugin-import, jsx-a11y and react declare ^3.1.2; minimatch 4.2.5
+  # retains the CommonJS matcher and Minimatch class API on Node 26.
   "minimatch@^3.1.2": "4.2.5"
   "minimatch@^10.0.0": "11.0.8"
   "minimatch@^11.0.4": "11.0.8"
