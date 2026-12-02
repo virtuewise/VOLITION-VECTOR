@@ -10,6 +10,8 @@ packages:
     resolution: {}
   minimatch@3.1.5:
     resolution: {}
+  node-forge@1.4.4:
+    resolution: {}
   terser@5.51.3:
     resolution: {}
   ws@7.5.14:
@@ -31,6 +33,7 @@ describe("patched dependency resolution guard", () => {
     expect(assertPatchedDependencyResolutions(safeLockfile)).toMatchObject({
       crossSpawn: ["7.1.0"],
       minimatch: ["11.0.8", "3.1.5"],
+      nodeForge: ["1.4.4"],
       terser: ["5.51.3"],
       ws: ["7.5.14", "8.23.0"],
       expoFingerprintSnapshots: 1,
@@ -50,6 +53,16 @@ describe("patched dependency resolution guard", () => {
     const lockfile = safeLockfile.replaceAll("11.0.8", "11.0.7");
     expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
       /minimatch lockfile versions differ/i,
+    );
+  });
+
+  it("rejects an unpatched node-forge resolution", () => {
+    const oldNodeForge = safeLockfile.replace(
+      "node-forge@1.4.4:",
+      "node-forge@1.4.3:",
+    );
+    expect(() => assertPatchedDependencyResolutions(oldNodeForge)).toThrow(
+      /node-forge lockfile versions differ/i,
     );
   });
 
