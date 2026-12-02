@@ -48,6 +48,103 @@ describe("createOpportunityEquityReport", () => {
     });
   });
 
+  it("rejects accessor-backed report fields without invoking getters", () => {
+    const input = validInput();
+    let getterCalled = false;
+    Object.defineProperty(input, "schemaVersion", {
+      enumerable: true,
+      get() {
+        getterCalled = true;
+        return "1.0.0";
+      },
+    });
+
+    expect(() => createOpportunityEquityReport(input)).toThrow(
+      /data properties/i,
+    );
+    expect(getterCalled).toBe(false);
+  });
+
+  it("rejects accessor-backed cell fields without invoking getters", () => {
+    const input = validInput();
+    const cells = input["cells"] as Record<string, unknown>[];
+    let getterCalled = false;
+    Object.defineProperty(cells[0]!, "eligibleParticipants", {
+      enumerable: true,
+      get() {
+        getterCalled = true;
+        return 100;
+      },
+    });
+
+    expect(() => createOpportunityEquityReport(input)).toThrow(
+      /data properties/i,
+    );
+    expect(getterCalled).toBe(false);
+  });
+
+  it("rejects symbol and non-enumerable metadata on report and cell records", () => {
+    const withSymbol = validInput();
+    Object.defineProperty(withSymbol, Symbol("metadata"), {
+      enumerable: true,
+      value: "private",
+    });
+    expect(() => createOpportunityEquityReport(withSymbol)).toThrow(
+      /unsupported field/i,
+    );
+
+    const withHiddenReportField = validInput();
+    Object.defineProperty(withHiddenReportField, "hidden", {
+      value: "private",
+    });
+    expect(() => createOpportunityEquityReport(withHiddenReportField)).toThrow(
+      /unsupported field/i,
+    );
+
+    const withHiddenCellField = validInput();
+    const cells = withHiddenCellField["cells"] as Record<string, unknown>[];
+    Object.defineProperty(cells[0]!, "hidden", { value: "private" });
+    expect(() => createOpportunityEquityReport(withHiddenCellField)).toThrow(
+      /unsupported field/i,
+    );
+  });
+
+  it("rejects sparse or decorated cell arrays without calling custom methods", () => {
+    const sparse = validInput();
+    sparse["cells"] = new Array(1);
+    expect(() => createOpportunityEquityReport(sparse)).toThrow(
+      /dense and have no extra properties/i,
+    );
+
+    const decorated = validInput();
+    const cells = decorated["cells"] as unknown[];
+    let mapCalled = false;
+    Object.defineProperty(cells, "map", {
+      value() {
+        mapCalled = true;
+        return [];
+      },
+    });
+
+    expect(() => createOpportunityEquityReport(decorated)).toThrow(
+      /dense and have no extra properties/i,
+    );
+    expect(mapCalled).toBe(false);
+  });
+
+  it("accepts null-prototype report and cell records", () => {
+    const input = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      validInput(),
+    );
+    const cells = input["cells"] as Record<string, unknown>[];
+    input["cells"] = [
+      Object.assign(Object.create(null) as Record<string, unknown>, cells[0]),
+    ];
+
+    expect(createOpportunityEquityReport(input).reportedCellCount).toBe(1);
+  });
+
   it("suppresses the entire cell when the eligible cohort is below the minimum", () => {
     const input = validInput();
     input["cells"] = [
