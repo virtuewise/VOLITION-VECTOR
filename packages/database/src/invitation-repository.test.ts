@@ -43,6 +43,19 @@ describe("PostgresInvitationRepository", () => {
           expires_at: new Date("2026-11-12T00:00:00Z"),
         },
       ],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
     ]);
     const repository = new PostgresInvitationRepository(pool, () => true);
     await expect(
@@ -67,6 +80,7 @@ describe("PostgresInvitationRepository", () => {
       "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
       expect.stringContaining("UPDATE organization_invitations"),
       expect.stringContaining("INSERT INTO organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
       "COMMIT",
     ]);
     expect(query.mock.calls[1]?.[1]).toEqual([organizationId]);
@@ -79,6 +93,17 @@ describe("PostgresInvitationRepository", () => {
       "organization-invitations:" + organizationId + ":" + invitedEmail,
     ]);
     expect(query.mock.calls[7]?.[1]).toContain(tokenHash);
+    expect(query.mock.calls[8]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.created",
+      "organization_invitation",
+      "invitation-1",
+      null,
+      JSON.stringify({ role: "member" }),
+    ]);
+    expect(query.mock.calls[8]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[8]?.[1]).not.toContain(tokenHash);
   });
 
   it("denies invitation creation in the transaction when current membership policy rejects", async () => {
@@ -205,7 +230,19 @@ describe("PostgresInvitationRepository", () => {
       [{ id: accountId }],
       [{ id: "membership-1" }],
       [{ id: "invitation-1" }],
-      [],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.accepted",
+          resource_type: "organization_membership",
+          resource_id: "membership-1",
+          request_id: null,
+          metadata: { invitationId: "invitation-1", role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
       [],
     ]);
     const repository = new PostgresInvitationRepository(pool);
