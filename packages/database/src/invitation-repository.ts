@@ -176,12 +176,27 @@ export class PostgresInvitationRepository {
             input.invitedEmail,
         ],
       );
-      await client.query(
+      const replaced = await client.query(
         "UPDATE organization_invitations SET revoked_at = clock_timestamp() " +
           "WHERE organization_id = $1 AND lower(invited_email) = $2 " +
-          "AND accepted_at IS NULL AND revoked_at IS NULL",
+          "AND accepted_at IS NULL AND revoked_at IS NULL " +
+          "RETURNING id::text AS id",
         [organizationId, input.invitedEmail],
       );
+      for (const row of replaced.rows) {
+        const revokedInvitation = row as IdRow;
+        if (typeof revokedInvitation.id !== "string") {
+          throw new Error("Invitation replacement did not return a valid record.");
+        }
+        await insertAuditEvent(client, {
+          organizationId,
+          actorAccountId: input.invitedByAccountId,
+          eventName: "organization.invitation.revoked",
+          resourceType: "organization_invitation",
+          resourceId: revokedInvitation.id,
+          metadata: { reason: "replaced" },
+        });
+      }
       const inserted = firstRow<CreatedRow>(
         await client.query(
           "INSERT INTO organization_invitations " +
