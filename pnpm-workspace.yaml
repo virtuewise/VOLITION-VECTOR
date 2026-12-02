@@ -14,8 +14,9 @@ overrides:
   # Keep Metro/React Native's ws 7.x and Expo's ws 8.x consumers in-major.
   "ws@^7.0.0": "7.5.14"
   "ws@^8.0.0": "8.23.0"
-  # Expo fingerprint uses the named Minimatch class API retained by 11.x.
-  # The exact resolved version is asserted by the dependency guard and mobile CI.
+  # Expo fingerprint imports the named Minimatch class/type and uses pattern,
+  # negate and match; these public APIs remain in minimatch 11.0.8.
+  # The lockfile guard and mobile CI verify this compatibility override.
   "@expo/fingerprint>minimatch": "11.0.8"
 
 # Explicitly approve only the native build scripts required by this workspace.
