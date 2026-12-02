@@ -111,6 +111,9 @@ export function assertPatchedDependencyResolutions(lockfile) {
     );
   }
 
+  // These three plugins still declare minimatch ^3.1.2. The 4.2.5
+  // override is intentionally cross-major and must stay guarded by exact
+  // snapshot checks plus the repository's full lint/test/build gates.
   const legacyEslintSnapshots = snapshots.filter((entry) =>
     [
       "eslint-plugin-import@",
