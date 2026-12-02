@@ -270,6 +270,12 @@ describe("insertAuditEvent", () => {
       ),
     };
     const tooLarge = Object.fromEntries(
+      Array.from({ length: 5 }, (_, index) => [
+        "field" + index,
+        "é".repeat(1_800),
+      ]),
+    );
+    const tooMuchText = Object.fromEntries(
       Array.from({ length: 10 }, (_, index) => [
         "field" + index,
         "x".repeat(2_048),
@@ -281,6 +287,7 @@ describe("insertAuditEvent", () => {
       tooManyFields,
       tooManyNodes,
       tooLarge,
+      tooMuchText,
       { note: "x".repeat(2_049) },
       { count: Number.NaN },
       { value: undefined },
