@@ -1,10 +1,35 @@
 # Dependency advisory remediation record
 
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-02
 
-This record captures package-version review and explicitly accepted residual
-findings for the workspace lockfile. It does not state that GitHub Dependabot
-alerts have been dismissed or that the repository has no other vulnerabilities.
+This record captures package-version review and advisory dispositions for the workspace lockfile. It does not state that GitHub Dependabot alerts have been dismissed or that the repository has no other vulnerabilities.
+
+## 2026-12-02 dependency remediation update — supersedes the earlier Expo minimatch exception
+
+The 2026-12-02 audit on PR #89 head 51a37c29aa7f9ad141b0b6c5a5b689f73f796c17 found 9 vulnerabilities on the unchanged main dependency tree: 1 critical, 3 high, 4 moderate and 1 low. The captured pnpm audit output identified cross-spawn 7.0.6, minimatch 11.0.6/11.0.7, ws 7.5.13/8.22.1, glob 14.0.2 and terser 5.51.2. The low-severity item did not expose a package detail in the captured output. See [the exact-head security run](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46840707852).
+
+PR #71 now proposes the following generated lockfile resolutions:
+
+- cross-spawn 7.1.0; no cross-spawn 7.0.6.
+- no package named glob.
+- minimatch 11.0.8 for 10.x/11.x consumers, including @expo/fingerprint; minimatch 3.1.5 remains for legacy ESLint plugin ranges.
+- terser 5.51.3.
+- ws 7.5.14 for 7.x consumers and ws 8.23.0 for 8.x consumers.
+- Vitest and @vitest/mocker remain 4.1.12, already outside the reviewed affected ranges.
+
+The registry-enabled [lockfile refresh run 46841754538](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46841754538) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA a75f2f0024491b06d86db7da5b98fb4792a92611. Inspection confirms the versions above, no glob package and no minimatch 10.2.6 package. The lockfile was not hand-edited.
+
+### Expo minimatch compatibility review
+
+The prior 10.2.6 exception is removed. The upstream Expo fingerprint source imports the named Minimatch class and MinimatchOptions type and uses the public pattern, negate and match members. The upstream minimatch 11.0.8 source retains the named class and these members:
+
+- [Expo fingerprint path matcher](https://github.com/expo/expo/blob/main/packages/@expo/fingerprint/src/utils/Path.ts)
+- [Expo fingerprint options](https://github.com/expo/expo/blob/main/packages/@expo/fingerprint/src/Options.ts)
+- [minimatch 11.0.8 class implementation](https://github.com/isaacs/minimatch/blob/v11.0.8/src/index.ts)
+
+PR #71 now explicitly overrides the @expo/fingerprint minimatch dependency to 11.0.8. This is a cross-major override beyond the package's declared 10.x range; the source API review is not a substitute for the repository's full mobile tests and build. The new dependency-resolution guard verifies that the generated lockfile contains minimatch 11.0.8 and no 10.2.6.
+
+The previous pnpm audit ignore for GHSA-g3hv-75wg-m249 and the dependency-review allowlist have both been removed. The security workflow now fails on all moderate-or-higher advisories and runs the new dependency-resolution guard. Exact-head quality/security checks after the generated lockfile commit still require a human-authored synchronization commit because the automation-authored lockfile commit produced action_required runs without jobs. No advisory or Dependabot alert is claimed resolved until fresh exact-head checks pass and an authorized administrator rechecks live Dependabot alerts.
 
 ## Newly published cross-spawn advisory — 2026-12-01
 
@@ -77,7 +102,7 @@ publisher's subsequent withdrawal.
   resolved; the documented moderate Expo minimatch path remains a separate
   human-review item.
 
-## Generated dependency tree
+## Historical generated dependency tree (superseded by the 2026-12-02 lockfile)
 
 The registry-enabled lockfile refresh completed with pinned
 `pnpm@12.18.0` in [run 44056394907](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/44056394907).
@@ -88,7 +113,7 @@ the unused glob override, then committed
 - `vitest@4.1.12` and `@vitest/mocker@4.1.12`.
 - `minimatch@11.0.8` for consumers on the 11.x API/range.
 - `minimatch@10.2.6` for the Expo fingerprint package's declared 10.x
-  compatibility range.
+  compatibility range in the historical pre-2026-12-02 lockfile only.
 - `@nestjs/cli@12.0.13` and `@nestjs/schematics@12.0.13`.
 - `@typescript-eslint/parser@8.72.2` and
   `@typescript-eslint/typescript-estree@8.72.2`; the Next ESLint
@@ -96,8 +121,9 @@ the unused glob override, then committed
   minimatch 11.0.8 through the workspace override.
 - `@eslint/config-array@0.23.5` resolves minimatch 11.0.8 despite declaring
   `^10.2.4`; this is an intentional major override described below.
-- `@expo/fingerprint@0.21.10` no longer depends on glob and retains only
-  `minimatch@10.2.6`.
+- `@expo/fingerprint@0.21.10` no longer depends on glob. The historical
+  lockfile retained `minimatch@10.2.6`; the 2026-12-02 PR #71 lockfile
+  overrides that path to `minimatch@11.0.8`.
 - The generated lockfile contains no package named `glob` at any version.
   It retains `fast-glob@3.3.1` and `is-glob@4.0.3`; these are distinct
   packages and are not the `glob` package covered by GHSA-3g3m or GHSA-5j98.
@@ -117,9 +143,9 @@ Before this update, the security workflow's recursive and production-only
 `pnpm why` report showed the older `@expo/fingerprint@0.21.9` glob 13
 path under `expo@58.0.23` and
 `@volition/mobile@0.1.0 (dependencies)`. That glob path has been removed
-from the regenerated lockfile. The current lockfile still shows
-`@expo/fingerprint@0.21.10` depending on minimatch 10.2.6, so that
-minimatch path remains in pnpm's mobile dependency graph.
+from the regenerated lockfile. The historical lockfile showed `@expo/fingerprint@0.21.10` depending on
+minimatch 10.2.6. The 2026-12-02 generated PR #71 lockfile resolves that
+path to minimatch 11.0.8.
 
 Expo's maintainer states that this fingerprint code is build-time tooling,
 not shipped in production app bundles, and not a vulnerability in Expo apps.
@@ -145,11 +171,11 @@ dependency path is absent or that the remaining advisory is resolved.
   override outside the declared semver range; full lint, typecheck, tests
   and build gates are required evidence, not a substitute for an upstream
   range update.
-- Expo SDK 58.0.25 uses `@expo/fingerprint@0.21.10`. Expo retains
-  minimatch 10.x in this build-time fingerprint package because of breaking
-  changes in minimatch 11.x. The workspace therefore keeps the declared
-  `@expo/fingerprint>minimatch` 10.2.6 override and does not force a
-  potentially incompatible major upgrade.
+- Expo SDK 58.0.25 uses `@expo/fingerprint@0.21.10`. The upstream fingerprint
+  source reviewed here imports the named Minimatch class/type and uses the
+  public pattern, negate and match members retained in minimatch 11.0.8.
+  PR #71 applies a scoped 11.0.8 override; the actual mobile tests and build
+  must pass before this cross-major override is accepted.
 
 ## Current advisory dispositions
 
@@ -189,13 +215,12 @@ dependency path is absent or that the remaining advisory is resolved.
 - **GHSA-3ppc-4f35-3m26 (High):** minimatch 10.x before 10.2.1 is affected;
   10.2.1 is patched. The retained Expo version 10.2.6 is outside the affected
   range.
-- **GHSA-g3hv-75wg-m249 (Moderate):** the current advisory identifies
-  minimatch 10.2.6 as affected and 11.0.1 as patched. The Expo fingerprint
-  path intentionally retains 10.2.6 for upstream compatibility. Disposition:
-  **moderate residual risk**, not resolved; the package-manager path remains
-  in the mobile dependency graph. Expo says the code is build-time tooling
-  and not shipped in app bundles, but this repository has not independently
-  verified bundle exclusion.
+- **GHSA-g3hv-75wg-m249 (Moderate):** the prior lockfile's minimatch 10.2.6
+  path was the reason for the temporary audit exception. PR #71 now resolves
+  the Expo fingerprint path to minimatch 11.0.8, which is outside the affected
+  range. The pnpm audit ignore and dependency-review allowlist have been
+  removed. Disposition: **package-tree remediation proposed; exact-head
+  security validation pending**.
 - **GHSA-cf2h-pxjq-68xw:** the affected 11.x range ends at 11.0.6; 11.0.7 is
   patched. The 11.0.8 resolution is outside the affected range.
 - **GHSA-c859-jr93-m5j4:** the affected 11.x range ends at 11.0.7; 11.0.8 is
@@ -230,22 +255,13 @@ dependency path is absent or that the remaining advisory is resolved.
   distinct vulnerability is published. Do not add an audit ignore or vendor
   an unmerged patch for this withdrawn record.
 
-## Narrow pnpm audit and dependency-review exceptions
+## Audit and dependency-review allowlists
 
-The workspace pnpm audit and dependency-review allowlists currently contain
-only this one moderate GHSA ID associated with the retained Expo fingerprint
-path:
-
-- GHSA-g3hv-75wg-m249 (minimatch 10.2.6).
-
-This is not marked resolved. The pnpm audit ignore and dependency-review
-allowlist are an explicit, reviewable moderate-risk disposition. The
-package-manager dependency path remains present in the mobile dependency
-graph. Expo's maintainer assesses the package as build-time tooling and says
-it is not shipped in production apps, but this repository has not independently
-verified bundle exclusion. A human reviewer must explicitly accept or reject
-this moderate residual risk before merge. Remove the ignore when Expo ships
-a compatible patched dependency path. No high-severity advisory is ignored.
+No pnpm audit ignore or dependency-review GHSA allowlist is configured in the
+current PR #71 branch. The former GHSA-g3hv-75wg-m249 exception was removed
+when the Expo fingerprint minimatch path was overridden to 11.0.8. The exact
+generated lockfile and security workflow must pass before the remediation is
+accepted. Live Dependabot alerts remain unverified.
 
 ## Lockfile regeneration and required checks
 
@@ -255,10 +271,7 @@ runner with pinned `pnpm@12.18.0`, using
 `pnpm install --lockfile-only --ignore-scripts`. It must not be hand-edited.
 
 The refreshed head must pass frozen installation, formatting, lint, strict
-typecheck, tests, build, dependency review (with only the one documented
-moderate GHSA exception), pnpm audit (with only the one documented moderate
-GHSA exception), secret scanning, CodeQL and PostgreSQL tenant integration
-where applicable. The withdrawn picomatch advisory does not block the current audit. The
+typecheck, tests, build, dependency review with no GHSA allowlist, pnpm audit with no ignored advisory, secret scanning, CodeQL and PostgreSQL tenant integration where applicable. The withdrawn picomatch advisory does not block the current audit. The
 only documented audit exception is the moderate Expo minimatch finding
 GHSA-g3hv-75wg-m249, which remains a human-review item.
 
