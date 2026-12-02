@@ -1,3 +1,4 @@
+import { insertAuditEvent } from "./audit-event-repository.js";
 import { normalizeTenantId } from "./tenant-context.js";
 import type {
   MembershipRole,
@@ -199,6 +200,14 @@ export class PostgresInvitationRepository {
       if (!inserted) {
         throw new Error("Invitation insert did not return a record.");
       }
+      await insertAuditEvent(client, {
+        organizationId,
+        actorAccountId: input.invitedByAccountId,
+        eventName: "organization.invitation.created",
+        resourceType: "organization_invitation",
+        resourceId: inserted.id,
+        metadata: { role: input.role },
+      });
       return { id: inserted.id, expiresAt: new Date(inserted.expires_at) };
     });
   }
@@ -323,20 +332,17 @@ export class PostgresInvitationRepository {
         return false;
       }
 
-      await client.query(
-        "INSERT INTO audit_events " +
-          "(organization_id, actor_account_id, event_name, resource_type, resource_id, metadata) " +
-          "VALUES ($1, $2, 'organization.invitation.accepted', 'membership', $3, $4::jsonb)",
-        [
-          located.organization_id,
-          input.accountId,
-          membership.id,
-          JSON.stringify({
-            invitationId: invitation.id,
-            role: invitation.role,
-          }),
-        ],
-      );
+      await insertAuditEvent(client, {
+        organizationId: located.organization_id,
+        actorAccountId: input.accountId,
+        eventName: "organization.invitation.accepted",
+        resourceType: "organization_membership",
+        resourceId: membership.id,
+        metadata: {
+          invitationId: invitation.id,
+          role: invitation.role,
+        },
+      });
       await client.query("COMMIT");
       transactionStarted = false;
       return true;
