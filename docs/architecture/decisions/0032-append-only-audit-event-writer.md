@@ -21,7 +21,7 @@ The helper:
 - Accepts an optional actor account UUID, resource identifier and request identifier. The actor must be derived from verified identity context by the caller; this helper does not authenticate or authorize the actor.
 - Inserts only through a parameterized statement and relies on the existing forced tenant RLS policy to reject a mismatched organization context.
 - Uses the database-generated event timestamp.
-- Copies metadata into plain JSON data before serialization. It rejects accessors, symbols, hidden fields, non-standard prototypes, sparse/decorated arrays, cycles, non-finite numbers, unsupported values, secret-bearing field names, oversized strings, excessive depth/field counts and serialized payloads over 16 KiB.
+- Copies metadata into plain JSON data before serialization. It rejects accessors, symbols, hidden fields, non-standard prototypes, sparse/decorated arrays, cycles, non-finite numbers, unsupported values, secret-bearing field names, oversized strings, excessive depth/node/text/field counts and serialized payloads over 16 KiB.
 - Returns the inserted row and fails if PostgreSQL returns no row.
 
 The helper does not add a new migration, role grant, HTTP endpoint, read API, worker, export or retention process. The existing migration and runtime role remain the authority for RLS and append-only behavior.
