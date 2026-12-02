@@ -101,6 +101,14 @@ export type {
   SendConversationMessageInput,
 } from "./conversation-repository.js";
 export {
+  insertAuditEvent,
+  AuditEventInputError,
+} from "./audit-event-repository.js";
+export type {
+  AuditEventInput,
+  AuditEventRecord,
+} from "./audit-event-repository.js";
+export {
   insertOutboxEvent,
   OutboxEventInputError,
 } from "./outbox-repository.js";
