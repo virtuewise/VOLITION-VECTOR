@@ -106,6 +106,99 @@ describe("PostgresInvitationRepository", () => {
     expect(query.mock.calls[8]?.[1]).not.toContain(tokenHash);
   });
 
+  it("audits replaced invitations without recording email or token material", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ active_owner_count: 1 }],
+      [],
+      [{ id: "prior-invitation" }],
+      [
+        {
+          id: "audit-revoked",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.revoked",
+          resource_type: "organization_invitation",
+          resource_id: "prior-invitation",
+          request_id: null,
+          metadata: { reason: "replaced" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [
+        {
+          id: "new-invitation",
+          expires_at: new Date("2026-11-12T00:00:00Z"),
+        },
+      ],
+      [
+        {
+          id: "audit-created",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "new-invitation",
+          request_id: null,
+          metadata: { role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepository(pool, () => true);
+
+    await expect(
+      repository.createPendingInvitation({
+        organizationId,
+        invitedEmail,
+        role: "member",
+        tokenHash,
+        invitedByAccountId: accountId,
+        expiresAt: new Date("2026-11-12T00:00:00Z"),
+      }),
+    ).resolves.toMatchObject({ id: "new-invitation" });
+
+    expect(query.mock.calls.map(([sql]) => sql)).toEqual([
+      "BEGIN",
+      "SELECT set_config('app.tenant_id', $1, true)",
+      "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      expect.stringContaining("SELECT role, status FROM organization_memberships"),
+      expect.stringContaining("SELECT count(*)::int AS active_owner_count"),
+      "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      expect.stringContaining("UPDATE organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
+      expect.stringContaining("INSERT INTO organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
+      "COMMIT",
+    ]);
+    expect(query.mock.calls[7]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.revoked",
+      "organization_invitation",
+      "prior-invitation",
+      null,
+      JSON.stringify({ reason: "replaced" }),
+    ]);
+    expect(query.mock.calls[9]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.created",
+      "organization_invitation",
+      "new-invitation",
+      null,
+      JSON.stringify({ role: "member" }),
+    ]);
+    expect(query.mock.calls[7]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[7]?.[1]).not.toContain(tokenHash);
+    expect(query.mock.calls[9]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[9]?.[1]).not.toContain(tokenHash);
+  });
+
   it("denies invitation creation in the transaction when current membership policy rejects", async () => {
     const { pool, query } = createPool([
       [],
