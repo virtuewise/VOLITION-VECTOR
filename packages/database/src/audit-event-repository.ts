@@ -56,8 +56,25 @@ const UUID_PATTERN =
 const EVENT_NAME_PATTERN = /^[a-z][a-z0-9_.-]{0,159}$/;
 const RESOURCE_TYPE_PATTERN = /^[a-z][a-z0-9_.-]{0,119}$/;
 const METADATA_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
-const SENSITIVE_METADATA_KEY_PATTERN =
-  /(?:password|secret|token|authorization|cookie|private.?key|access.?key|refresh.?key|session.?id|signature|api.?key|bearer|raw.?payload|evidence.?bytes)/i;
+const SENSITIVE_METADATA_KEY_PATTERN = new RegExp(
+  [
+    "password",
+    "secret",
+    "token",
+    "authorization",
+    "cookie",
+    "private.?key",
+    "access.?key",
+    "refresh.?key",
+    "session.?id",
+    "signature",
+    "api.?key",
+    "bearer",
+    "raw.?payload",
+    "evidence.?bytes",
+  ].join("|"),
+  "i",
+);
 const MAX_METADATA_DEPTH = 8;
 const MAX_METADATA_OBJECT_KEYS = 64;
 const MAX_METADATA_ARRAY_ITEMS = 100;
@@ -240,11 +257,12 @@ function serializeMetadata(
   metadata: Readonly<Record<string, unknown>> | undefined,
 ): string {
   const value = metadata === undefined ? Object.create(null) : metadata;
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new AuditEventInputError("Audit metadata must be a JSON object.");
-  }
 
   try {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      throw new AuditEventInputError("Audit metadata must be a JSON object.");
+    }
+
     const copy = cloneJsonValue(value, 0, new WeakSet<object>());
     if (copy === null || typeof copy !== "object" || Array.isArray(copy)) {
       throw new AuditEventInputError("Audit metadata must be a JSON object.");
