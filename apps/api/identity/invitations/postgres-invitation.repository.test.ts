@@ -40,6 +40,19 @@ describe("PostgresInvitationRepositoryAdapter", () => {
           expires_at: new Date("2026-11-13T00:00:00Z"),
         },
       ],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: actorAccountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { role: "admin" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
       [],
     ]);
     const repository = new PostgresInvitationRepositoryAdapter(pool);
