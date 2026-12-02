@@ -12,7 +12,10 @@ export type {
   InvitationAuthorizationInput,
   InvitationAuthorizer,
 } from "./invitation-repository.js";
-export { InvitationAuthorizationError } from "./invitation-repository.js";
+export {
+  InvitationAuthorizationError,
+  InvitationRevocationAuthorizationError,
+} from "./invitation-repository.js";
 export type {
   MembershipMutationAction,
   MembershipMutationAuthorizer,
