@@ -11,6 +11,8 @@ export type {
   CreatePendingInvitationRecord,
   InvitationAuthorizationInput,
   InvitationAuthorizer,
+  InvitationRevocationAuthorizationInput,
+  InvitationRevocationAuthorizer,
 } from "./invitation-repository.js";
 export {
   InvitationAuthorizationError,
