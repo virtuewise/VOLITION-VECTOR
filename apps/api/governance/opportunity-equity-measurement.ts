@@ -59,6 +59,15 @@ export interface OpportunityEquityReport {
 type UnknownRecord = Record<string, unknown>;
 
 const MAX_CELLS = 5_000;
+const REPORT_KEYS = ["schemaVersion", "periodStart", "periodEnd", "cells"] as const;
+const CELL_KEYS = [
+  "countryCode",
+  "opportunityType",
+  "eligibleParticipants",
+  "exposedParticipants",
+  "appliedParticipants",
+  "qualifiedResponseParticipants",
+] as const;
 const OPPORTUNITY_TYPES: readonly OpportunityEquityOpportunityType[] = [
   "employment",
   "project",
@@ -67,23 +76,100 @@ const OPPORTUNITY_TYPES: readonly OpportunityEquityOpportunityType[] = [
   "volunteering",
 ];
 
-function asRecord(value: unknown, label: string): UnknownRecord {
+function asExactPlainRecord(
+  value: unknown,
+  expectedKeys: readonly string[],
+  label: string,
+): UnknownRecord {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new TypeError(label + " must be an object.");
   }
-  return value as UnknownRecord;
+
+  try {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new TypeError(label + " must be a plain object.");
+    }
+
+    const expectedKeySet = new Set<string>(expectedKeys);
+    const keys = Reflect.ownKeys(value);
+    for (const key of keys) {
+      if (typeof key !== "string" || !expectedKeySet.has(key)) {
+        const displayKey = typeof key === "string" ? key : "[symbol]";
+        throw new TypeError(
+          label + " contains unsupported field: " + displayKey,
+        );
+      }
+    }
+
+    if (keys.length !== expectedKeys.length) {
+      throw new TypeError(label + " must contain exactly the supported fields.");
+    }
+
+    const copy: UnknownRecord = Object.create(null) as UnknownRecord;
+    for (const key of expectedKeys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (
+        descriptor === undefined ||
+        !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")
+      ) {
+        throw new TypeError(
+          label + " fields must be enumerable own data properties.",
+        );
+      }
+      copy[key] = descriptor.value;
+    }
+    return copy;
+  } catch (error) {
+    if (error instanceof TypeError) throw error;
+    throw new TypeError(label + " could not be inspected safely.");
+  }
 }
 
-function assertOnlyKeys(
-  value: UnknownRecord,
-  allowed: readonly string[],
-  label: string,
-): void {
-  const allowedKeys = new Set(allowed);
-  for (const key of Object.keys(value)) {
-    if (!allowedKeys.has(key)) {
-      throw new TypeError(label + " contains unsupported field: " + key);
+function readCellValues(value: unknown): unknown[] {
+  try {
+    if (!Array.isArray(value)) {
+      throw new TypeError("Opportunity equity cells must be an array.");
     }
+    if (Object.getPrototypeOf(value) !== Array.prototype) {
+      throw new TypeError("Opportunity equity cells must be a plain array.");
+    }
+
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    const length = lengthDescriptor?.value;
+    if (typeof length !== "number" || !Number.isSafeInteger(length)) {
+      throw new TypeError("Opportunity equity cells have an invalid length.");
+    }
+    if (length > MAX_CELLS) {
+      throw new RangeError("Opportunity equity report exceeds 5000 cells.");
+    }
+
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== length + 1) {
+      throw new TypeError(
+        "Opportunity equity cells must be dense and have no extra properties.",
+      );
+    }
+
+    const values: unknown[] = [];
+    for (let index = 0; index < length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (
+        descriptor === undefined ||
+        !descriptor.enumerable ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value")
+      ) {
+        throw new TypeError(
+          "Opportunity equity cells must contain enumerable data elements.",
+        );
+      }
+      values.push(descriptor.value);
+    }
+    return values;
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) throw error;
+    throw new TypeError("Opportunity equity cells could not be inspected safely.");
   }
 }
 
@@ -157,12 +243,7 @@ function isSuppressed(cell: OpportunityEquityAggregateCellInput): boolean {
 export function createOpportunityEquityReport(
   input: unknown,
 ): OpportunityEquityReport {
-  const report = asRecord(input, "Opportunity equity input");
-  assertOnlyKeys(
-    report,
-    ["schemaVersion", "periodStart", "periodEnd", "cells"],
-    "Opportunity equity input",
-  );
+  const report = asExactPlainRecord(input, REPORT_KEYS, "Opportunity equity input");
 
   if (report["schemaVersion"] !== OPPORTUNITY_EQUITY_SCHEMA_VERSION) {
     throw new TypeError("Unsupported opportunity equity schema version.");
@@ -174,27 +255,13 @@ export function createOpportunityEquityReport(
     throw new RangeError("Period start must be earlier than period end.");
   }
 
-  if (!Array.isArray(report["cells"])) {
-    throw new TypeError("Opportunity equity cells must be an array.");
-  }
-  if (report["cells"].length > MAX_CELLS) {
-    throw new RangeError("Opportunity equity report exceeds 5000 cells.");
-  }
-
+  const cellValues = readCellValues(report["cells"]);
   const cellKeys = new Set<string>();
-  const normalizedCells = report["cells"].map((cellValue, index) => {
-    const cell = asRecord(cellValue, "Opportunity equity cell " + index);
-    assertOnlyKeys(
-      cell,
-      [
-        "countryCode",
-        "opportunityType",
-        "eligibleParticipants",
-        "exposedParticipants",
-        "appliedParticipants",
-        "qualifiedResponseParticipants",
-      ],
-      "Opportunity equity cell",
+  const normalizedCells = cellValues.map((cellValue, index) => {
+    const cell = asExactPlainRecord(
+      cellValue,
+      CELL_KEYS,
+      "Opportunity equity cell " + index,
     );
 
     const countryCode = readCountryCode(cell["countryCode"]);
