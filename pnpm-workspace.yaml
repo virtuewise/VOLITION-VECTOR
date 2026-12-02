@@ -19,6 +19,7 @@ overrides:
   # The lockfile guard and mobile CI verify this compatibility override.
   # pnpm-lock-refresh.yml regenerates pnpm-lock.yaml with pinned pnpm; do not hand-edit it.
   "@expo/fingerprint>minimatch": "11.0.8"
+  node-forge: "1.4.4"
 
 # Explicitly approve only the native build scripts required by this workspace.
 allowBuilds:
