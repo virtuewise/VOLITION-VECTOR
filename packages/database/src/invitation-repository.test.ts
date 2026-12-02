@@ -5,6 +5,7 @@ import type {
 } from "./tenant-transaction.js";
 import {
   InvitationAuthorizationError,
+  InvitationRevocationAuthorizationError,
   PostgresInvitationRepository,
 } from "./invitation-repository.js";
 
@@ -43,6 +44,19 @@ describe("PostgresInvitationRepository", () => {
           expires_at: new Date("2026-11-12T00:00:00Z"),
         },
       ],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
     ]);
     const repository = new PostgresInvitationRepository(pool, () => true);
     await expect(
@@ -67,6 +81,7 @@ describe("PostgresInvitationRepository", () => {
       "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
       expect.stringContaining("UPDATE organization_invitations"),
       expect.stringContaining("INSERT INTO organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
       "COMMIT",
     ]);
     expect(query.mock.calls[1]?.[1]).toEqual([organizationId]);
@@ -79,6 +94,110 @@ describe("PostgresInvitationRepository", () => {
       "organization-invitations:" + organizationId + ":" + invitedEmail,
     ]);
     expect(query.mock.calls[7]?.[1]).toContain(tokenHash);
+    expect(query.mock.calls[8]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.created",
+      "organization_invitation",
+      "invitation-1",
+      null,
+      JSON.stringify({ role: "member" }),
+    ]);
+    expect(query.mock.calls[8]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[8]?.[1]).not.toContain(tokenHash);
+  });
+
+  it("audits replaced invitations without recording email or token material", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ active_owner_count: 1 }],
+      [],
+      [{ id: "prior-invitation" }],
+      [
+        {
+          id: "audit-revoked",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.revoked",
+          resource_type: "organization_invitation",
+          resource_id: "prior-invitation",
+          request_id: null,
+          metadata: { reason: "replaced" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [
+        {
+          id: "new-invitation",
+          expires_at: new Date("2026-11-12T00:00:00Z"),
+        },
+      ],
+      [
+        {
+          id: "audit-created",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "new-invitation",
+          request_id: null,
+          metadata: { role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepository(pool, () => true);
+
+    await expect(
+      repository.createPendingInvitation({
+        organizationId,
+        invitedEmail,
+        role: "member",
+        tokenHash,
+        invitedByAccountId: accountId,
+        expiresAt: new Date("2026-11-12T00:00:00Z"),
+      }),
+    ).resolves.toMatchObject({ id: "new-invitation" });
+
+    expect(query.mock.calls.map(([sql]) => sql)).toEqual([
+      "BEGIN",
+      "SELECT set_config('app.tenant_id', $1, true)",
+      "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      expect.stringContaining("SELECT role, status FROM organization_memberships"),
+      expect.stringContaining("SELECT count(*)::int AS active_owner_count"),
+      "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      expect.stringContaining("UPDATE organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
+      expect.stringContaining("INSERT INTO organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
+      "COMMIT",
+    ]);
+    expect(query.mock.calls[7]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.revoked",
+      "organization_invitation",
+      "prior-invitation",
+      null,
+      JSON.stringify({ reason: "replaced" }),
+    ]);
+    expect(query.mock.calls[9]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.created",
+      "organization_invitation",
+      "new-invitation",
+      null,
+      JSON.stringify({ role: "member" }),
+    ]);
+    expect(query.mock.calls[7]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[7]?.[1]).not.toContain(tokenHash);
+    expect(query.mock.calls[9]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[9]?.[1]).not.toContain(tokenHash);
   });
 
   it("denies invitation creation in the transaction when current membership policy rejects", async () => {
@@ -146,24 +265,101 @@ describe("PostgresInvitationRepository", () => {
     ).rejects.toBeInstanceOf(InvitationAuthorizationError);
   });
 
-  it("uses the canonical tenant UUID when revoking an invitation", async () => {
-    const { pool, query } = createPool([[], [], []]);
-    const repository = new PostgresInvitationRepository(pool);
+  it("authorizes and audits delivery-failure revocation in the tenant transaction", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ id: "invitation-1" }],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.revoked",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { reason: "delivery_failed" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [],
+    ]);
+    const authorizeRevocation = vi.fn(() => true);
+    const repository = new PostgresInvitationRepository(
+      pool,
+      () => false,
+      authorizeRevocation,
+    );
 
     await expect(
       repository.revokePendingInvitation({
         organizationId: organizationId.toUpperCase(),
+        actorAccountId: accountId,
         invitationId: "invitation-1",
         revokedAt: new Date("2026-11-05T10:00:00.000Z"),
       }),
     ).resolves.toBeUndefined();
 
-    expect(query.mock.calls[1]?.[1]).toEqual([organizationId]);
-    expect(query.mock.calls[2]?.[1]).toEqual([
-      organizationId,
-      "invitation-1",
-      new Date("2026-11-05T10:00:00.000Z"),
+    expect(query.mock.calls.map(([sql]) => sql)).toEqual([
+      "BEGIN",
+      "SELECT set_config('app.tenant_id', $1, true)",
+      "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+      expect.stringContaining("SELECT role, status FROM organization_memberships"),
+      expect.stringContaining("UPDATE organization_invitations"),
+      expect.stringContaining("INSERT INTO audit_events"),
+      "COMMIT",
     ]);
+    expect(query.mock.calls[3]?.[1]).toEqual([organizationId, accountId]);
+    expect(query.mock.calls[5]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.revoked",
+      "organization_invitation",
+      "invitation-1",
+      null,
+      JSON.stringify({ reason: "delivery_failed" }),
+    ]);
+    expect(authorizeRevocation).toHaveBeenCalledWith({
+      actorAccountId: accountId,
+      organizationId,
+      membershipStatus: "active",
+      role: "owner",
+    });
+  });
+
+  it("denies invitation revocation when the actor policy rejects", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepository(
+      pool,
+      () => false,
+      () => false,
+    );
+
+    await expect(
+      repository.revokePendingInvitation({
+        organizationId,
+        actorAccountId: accountId,
+        invitationId: "invitation-1",
+        revokedAt: new Date("2026-11-05T10:00:00.000Z"),
+      }),
+    ).rejects.toBeInstanceOf(InvitationRevocationAuthorizationError);
+
+    expect(query.mock.calls.some(([sql]) => sql.startsWith("UPDATE"))).toBe(
+      false,
+    );
+    expect(query.mock.calls.some(([sql]) => sql.startsWith("INSERT"))).toBe(
+      false,
+    );
+    expect(query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
   });
 
   it("rejects a token lookup that does not resolve an invitation", async () => {
@@ -205,7 +401,19 @@ describe("PostgresInvitationRepository", () => {
       [{ id: accountId }],
       [{ id: "membership-1" }],
       [{ id: "invitation-1" }],
-      [],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: accountId,
+          event_name: "organization.invitation.accepted",
+          resource_type: "organization_membership",
+          resource_id: "membership-1",
+          request_id: null,
+          metadata: { invitationId: "invitation-1", role: "member" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
       [],
     ]);
     const repository = new PostgresInvitationRepository(pool);
@@ -229,7 +437,53 @@ describe("PostgresInvitationRepository", () => {
       expect.stringContaining("INSERT INTO audit_events"),
       "COMMIT",
     ]);
+    expect(query.mock.calls[8]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.accepted",
+      "organization_membership",
+      "membership-1",
+      null,
+      JSON.stringify({ invitationId: "invitation-1", role: "member" }),
+    ]);
+    expect(query.mock.calls[8]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[8]?.[1]).not.toContain(tokenHash);
     expect(release).toHaveBeenCalledWith(undefined);
+  });
+
+  it("rolls back invitation creation when the shared audit insert returns no row", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ active_owner_count: 1 }],
+      [],
+      [],
+      [
+        {
+          id: "invitation-1",
+          expires_at: new Date("2026-11-12T00:00:00Z"),
+        },
+      ],
+      [],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepository(pool, () => true);
+
+    await expect(
+      repository.createPendingInvitation({
+        organizationId,
+        invitedEmail,
+        role: "member",
+        tokenHash,
+        invitedByAccountId: accountId,
+        expiresAt: new Date("2026-11-12T00:00:00Z"),
+      }),
+    ).rejects.toThrow("did not return the inserted audit event");
+
+    expect(query.mock.calls.at(-2)?.[0]).toContain("INSERT INTO audit_events");
+    expect(query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
   });
 
   it("rolls back and creates no membership for an expired invitation", async () => {

@@ -1,3 +1,4 @@
+import { insertAuditEvent } from "./audit-event-repository.js";
 import { normalizeTenantId } from "./tenant-context.js";
 import {
   withTenantTransaction,
@@ -195,24 +196,19 @@ export class PostgresMembershipRepository {
         throw new Error("Membership mutation did not return a valid record.");
       }
 
-      await client.query(
-        "INSERT INTO audit_events " +
-          "(organization_id, actor_account_id, event_name, resource_type, resource_id, metadata) " +
-          "VALUES ($1, $2, $3, 'organization_membership', $4, $5::jsonb)",
-        [
-          organizationId,
-          input.actorAccountId,
-          "organization.membership." + input.action,
-          updated.id,
-          JSON.stringify({
-            targetAccountId: input.targetAccountId,
-            previousRole: target.role,
-            role: updated.role,
-            previousStatus: target.status,
-            status: updated.status,
-          }),
-        ],
-      );
+      await insertAuditEvent(client, {
+        organizationId,
+        actorAccountId: input.actorAccountId,
+        eventName: "organization.membership." + input.action,
+        resourceType: "organization_membership",
+        resourceId: updated.id,
+        metadata: {
+          previousRole: target.role,
+          role: updated.role,
+          previousStatus: target.status,
+          status: updated.status,
+        },
+      });
 
       return {
         membershipId: updated.id,

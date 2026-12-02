@@ -1,3 +1,4 @@
+import { insertAuditEvent } from "./audit-event-repository.js";
 import { normalizeTenantId } from "./tenant-context.js";
 import type {
   MembershipRole,
@@ -42,10 +43,28 @@ export type InvitationAuthorizer = (
   input: InvitationAuthorizationInput,
 ) => boolean;
 
+export interface InvitationRevocationAuthorizationInput {
+  readonly actorAccountId: string;
+  readonly organizationId: string;
+  readonly membershipStatus: MembershipStatus;
+  readonly role: MembershipRole;
+}
+
+export type InvitationRevocationAuthorizer = (
+  input: InvitationRevocationAuthorizationInput,
+) => boolean;
+
 export class InvitationAuthorizationError extends Error {
   constructor() {
     super("Invitation creation is not permitted.");
     this.name = "InvitationAuthorizationError";
+  }
+}
+
+export class InvitationRevocationAuthorizationError extends Error {
+  constructor() {
+    super("Invitation revocation is not permitted.");
+    this.name = "InvitationRevocationAuthorizationError";
   }
 }
 
@@ -117,6 +136,8 @@ export class PostgresInvitationRepository {
   constructor(
     private readonly pool: TenantConnectionPool,
     private readonly authorize: InvitationAuthorizer = () => false,
+    private readonly authorizeRevocation: InvitationRevocationAuthorizer = () =>
+      false,
   ) {}
 
   async createPendingInvitation(
@@ -175,12 +196,27 @@ export class PostgresInvitationRepository {
             input.invitedEmail,
         ],
       );
-      await client.query(
+      const replaced = await client.query(
         "UPDATE organization_invitations SET revoked_at = clock_timestamp() " +
           "WHERE organization_id = $1 AND lower(invited_email) = $2 " +
-          "AND accepted_at IS NULL AND revoked_at IS NULL",
+          "AND accepted_at IS NULL AND revoked_at IS NULL " +
+          "RETURNING id::text AS id",
         [organizationId, input.invitedEmail],
       );
+      for (const row of replaced.rows) {
+        const revokedInvitation = row as IdRow;
+        if (typeof revokedInvitation.id !== "string") {
+          throw new Error("Invitation replacement did not return a valid record.");
+        }
+        await insertAuditEvent(client, {
+          organizationId,
+          actorAccountId: input.invitedByAccountId,
+          eventName: "organization.invitation.revoked",
+          resourceType: "organization_invitation",
+          resourceId: revokedInvitation.id,
+          metadata: { reason: "replaced" },
+        });
+      }
       const inserted = firstRow<CreatedRow>(
         await client.query(
           "INSERT INTO organization_invitations " +
@@ -199,23 +235,74 @@ export class PostgresInvitationRepository {
       if (!inserted) {
         throw new Error("Invitation insert did not return a record.");
       }
+      await insertAuditEvent(client, {
+        organizationId,
+        actorAccountId: input.invitedByAccountId,
+        eventName: "organization.invitation.created",
+        resourceType: "organization_invitation",
+        resourceId: inserted.id,
+        metadata: { role: input.role },
+      });
       return { id: inserted.id, expiresAt: new Date(inserted.expires_at) };
     });
   }
 
   async revokePendingInvitation(input: {
     readonly organizationId: string;
+    readonly actorAccountId: string;
     readonly invitationId: string;
     readonly revokedAt: Date;
   }): Promise<void> {
+    if (!input.actorAccountId.trim()) {
+      throw new InvitationRevocationAuthorizationError();
+    }
     const organizationId = normalizeTenantId(input.organizationId);
     await withTenantTransaction(this.pool, organizationId, async (client) => {
+      // Serialize against membership role changes before evaluating the actor.
       await client.query(
-        "UPDATE organization_invitations SET revoked_at = $3 " +
-          "WHERE organization_id = $1 AND id = $2 " +
-          "AND accepted_at IS NULL AND revoked_at IS NULL",
-        [organizationId, input.invitationId, input.revokedAt],
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+        ["organization-memberships:" + organizationId],
       );
+      const actor = firstRow<ActorMembershipRow>(
+        await client.query(
+          "SELECT role, status FROM organization_memberships " +
+            "WHERE organization_id = $1 AND account_id = $2 FOR UPDATE",
+          [organizationId, input.actorAccountId],
+        ),
+      );
+      if (
+        !actor ||
+        !isMembershipRole(actor.role) ||
+        !isMembershipStatus(actor.status) ||
+        !this.authorizeRevocation({
+          actorAccountId: input.actorAccountId,
+          organizationId,
+          membershipStatus: actor.status,
+          role: actor.role,
+        })
+      ) {
+        throw new InvitationRevocationAuthorizationError();
+      }
+
+      const revoked = firstRow<IdRow>(
+        await client.query(
+          "UPDATE organization_invitations SET revoked_at = $3 " +
+            "WHERE organization_id = $1 AND id = $2 " +
+            "AND accepted_at IS NULL AND revoked_at IS NULL " +
+            "RETURNING id::text AS id",
+          [organizationId, input.invitationId, input.revokedAt],
+        ),
+      );
+      if (!revoked) return;
+
+      await insertAuditEvent(client, {
+        organizationId,
+        actorAccountId: input.actorAccountId,
+        eventName: "organization.invitation.revoked",
+        resourceType: "organization_invitation",
+        resourceId: revoked.id,
+        metadata: { reason: "delivery_failed" },
+      });
     });
   }
 
@@ -323,20 +410,17 @@ export class PostgresInvitationRepository {
         return false;
       }
 
-      await client.query(
-        "INSERT INTO audit_events " +
-          "(organization_id, actor_account_id, event_name, resource_type, resource_id, metadata) " +
-          "VALUES ($1, $2, 'organization.invitation.accepted', 'membership', $3, $4::jsonb)",
-        [
-          located.organization_id,
-          input.accountId,
-          membership.id,
-          JSON.stringify({
-            invitationId: invitation.id,
-            role: invitation.role,
-          }),
-        ],
-      );
+      await insertAuditEvent(client, {
+        organizationId: located.organization_id,
+        actorAccountId: input.accountId,
+        eventName: "organization.invitation.accepted",
+        resourceType: "organization_membership",
+        resourceId: membership.id,
+        metadata: {
+          invitationId: invitation.id,
+          role: invitation.role,
+        },
+      });
       await client.query("COMMIT");
       transactionStarted = false;
       return true;

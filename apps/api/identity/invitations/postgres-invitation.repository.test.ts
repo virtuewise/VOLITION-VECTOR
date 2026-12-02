@@ -3,7 +3,10 @@ import type {
   TenantConnectionPool,
 } from "@volition/database";
 import { describe, expect, it } from "vitest";
-import { InvitationAuthorizationError } from "@volition/database";
+import {
+  InvitationAuthorizationError,
+  InvitationRevocationAuthorizationError,
+} from "@volition/database";
 import { PostgresInvitationRepositoryAdapter } from "./postgres-invitation.repository.js";
 
 const organizationId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -37,6 +40,19 @@ describe("PostgresInvitationRepositoryAdapter", () => {
           expires_at: new Date("2026-11-13T00:00:00Z"),
         },
       ],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: actorAccountId,
+          event_name: "organization.invitation.created",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { role: "admin" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
       [],
     ]);
     const repository = new PostgresInvitationRepositoryAdapter(pool);
@@ -51,6 +67,60 @@ describe("PostgresInvitationRepositoryAdapter", () => {
         expiresAt: new Date("2026-11-13T00:00:00Z"),
       }),
     ).resolves.toMatchObject({ id: "invitation-1" });
+  });
+
+  it("allows an active owner to revoke a pending invitation after delivery failure", async () => {
+    const pool = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ id: "invitation-1" }],
+      [
+        {
+          id: "audit-event-1",
+          organization_id: organizationId,
+          actor_account_id: actorAccountId,
+          event_name: "organization.invitation.revoked",
+          resource_type: "organization_invitation",
+          resource_id: "invitation-1",
+          request_id: null,
+          metadata: { reason: "delivery_failed" },
+          occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+        },
+      ],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepositoryAdapter(pool);
+
+    await expect(
+      repository.revokePendingInvitation({
+        organizationId,
+        actorAccountId,
+        invitationId: "invitation-1",
+        revokedAt: new Date("2026-11-13T00:00:00Z"),
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("denies an active member from revoking a pending invitation", async () => {
+    const pool = createPool([
+      [],
+      [],
+      [],
+      [{ role: "member", status: "active" }],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepositoryAdapter(pool);
+
+    await expect(
+      repository.revokePendingInvitation({
+        organizationId,
+        actorAccountId,
+        invitationId: "invitation-1",
+        revokedAt: new Date("2026-11-13T00:00:00Z"),
+      }),
+    ).rejects.toBeInstanceOf(InvitationRevocationAuthorizationError);
   });
 
   it("denies an active member from inviting an administrator", async () => {

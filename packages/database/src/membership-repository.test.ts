@@ -38,6 +38,22 @@ const target = {
   role: "member",
   status: "active",
 };
+const auditEvent = {
+  id: "audit-event-1",
+  organization_id: organizationId,
+  actor_account_id: actorAccountId,
+  event_name: "organization.membership.change-role",
+  resource_type: "organization_membership",
+  resource_id: "target-membership",
+  request_id: null,
+  metadata: {
+    previousRole: "member",
+    role: "viewer",
+    previousStatus: "active",
+    status: "active",
+  },
+  occurred_at: new Date("2026-12-02T08:00:00.000Z"),
+};
 
 describe("PostgresMembershipRepository", () => {
   it("locks the tenant membership set, rechecks policy, mutates and audits in one transaction", async () => {
@@ -50,7 +66,7 @@ describe("PostgresMembershipRepository", () => {
       [target],
       [{ active_owner_count: 1 }],
       [{ ...target, role: "viewer" }],
-      [],
+      [auditEvent],
       [],
     ]);
     const repository = new PostgresMembershipRepository(pool, authorize);
@@ -84,6 +100,15 @@ describe("PostgresMembershipRepository", () => {
     expect(query.mock.calls[2]?.[1]).toEqual([
       "organization-memberships:" + organizationId,
     ]);
+    expect(query.mock.calls[7]?.[1]).toEqual([
+      organizationId,
+      actorAccountId,
+      "organization.membership.change-role",
+      "organization_membership",
+      "target-membership",
+      null,
+      JSON.stringify(auditEvent.metadata),
+    ]);
     expect(authorize).toHaveBeenCalledWith(
       expect.objectContaining({
         actorAccountId,
@@ -92,6 +117,36 @@ describe("PostgresMembershipRepository", () => {
         action: "change-role",
       }),
     );
+    expect(release).toHaveBeenCalledWith(undefined);
+  });
+
+  it("rolls back a membership mutation when the audit insert returns no row", async () => {
+    const authorize = vi.fn((_input: MembershipMutationPolicyInput) => true);
+    const { pool, query, release } = createPool([
+      [],
+      [],
+      [],
+      [actor],
+      [target],
+      [{ active_owner_count: 1 }],
+      [{ ...target, role: "viewer" }],
+      [],
+      [],
+    ]);
+    const repository = new PostgresMembershipRepository(pool, authorize);
+
+    await expect(
+      repository.mutate({
+        organizationId,
+        actorAccountId,
+        targetAccountId,
+        action: "change-role",
+        requestedRole: "viewer",
+      }),
+    ).rejects.toThrow("did not return the inserted audit event");
+
+    expect(query.mock.calls[7]?.[0]).toContain("INSERT INTO audit_events");
+    expect(query.mock.calls[8]?.[0]).toBe("ROLLBACK");
     expect(release).toHaveBeenCalledWith(undefined);
   });
 

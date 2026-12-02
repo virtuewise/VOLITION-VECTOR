@@ -11,8 +11,13 @@ export type {
   CreatePendingInvitationRecord,
   InvitationAuthorizationInput,
   InvitationAuthorizer,
+  InvitationRevocationAuthorizationInput,
+  InvitationRevocationAuthorizer,
 } from "./invitation-repository.js";
-export { InvitationAuthorizationError } from "./invitation-repository.js";
+export {
+  InvitationAuthorizationError,
+  InvitationRevocationAuthorizationError,
+} from "./invitation-repository.js";
 export type {
   MembershipMutationAction,
   MembershipMutationAuthorizer,
@@ -100,6 +105,14 @@ export type {
   OpenApplicationConversationInput,
   SendConversationMessageInput,
 } from "./conversation-repository.js";
+export {
+  insertAuditEvent,
+  AuditEventInputError,
+} from "./audit-event-repository.js";
+export type {
+  AuditEventInput,
+  AuditEventRecord,
+} from "./audit-event-repository.js";
 export {
   insertOutboxEvent,
   OutboxEventInputError,
