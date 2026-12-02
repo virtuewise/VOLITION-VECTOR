@@ -110,7 +110,13 @@ export function assertPatchedDependencyResolutions(lockfile) {
     );
   }
 
-  return { crossSpawn, minimatch, terser, ws, expoFingerprintSnapshots: expoFingerprintSnapshots.length };
+  return {
+    crossSpawn,
+    minimatch,
+    terser,
+    ws,
+    expoFingerprintSnapshots: expoFingerprintSnapshots.length,
+  };
 }
 
 const scriptPath = fileURLToPath(import.meta.url);
