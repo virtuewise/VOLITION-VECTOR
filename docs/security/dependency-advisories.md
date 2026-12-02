@@ -6,18 +6,23 @@ This record captures package-version review and advisory dispositions for the wo
 
 ## 2026-12-02 dependency remediation update — supersedes the earlier Expo minimatch exception
 
-The 2026-12-02 audit on PR #89 head 51a37c29aa7f9ad141b0b6c5a5b689f73f796c17 found 9 vulnerabilities on the unchanged main dependency tree: 1 critical, 3 high, 4 moderate and 1 low. The captured pnpm audit output identified cross-spawn 7.0.6, minimatch 11.0.6/11.0.7, ws 7.5.13/8.22.1, glob 14.0.2 and terser 5.51.2. The low-severity item did not expose a package detail in the captured output. See [the exact-head security run](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46840707852).
+The 2026-12-02 audit on PR #89 head 51a37c29aa7f9ad141b0b6c5a5b689f73f796c17 found 9 vulnerabilities on the unchanged main dependency tree: 1 critical, 3 high, 4 moderate and 1 low. The captured pnpm audit output identified cross-spawn 7.0.6, minimatch 11.0.6/11.0.7, ws 7.5.13/8.22.1, glob 14.0.2 and terser 5.51.2. The low finding was GHSA-w73w-hhm4-q25p: node-forge <=1.4.3, reached through the Expo CLI/dev certificate dependency graph; patched in 1.4.4. See [the exact-head security run](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46840707852).
 
 PR #71 now proposes the following generated lockfile resolutions:
 
 - cross-spawn 7.1.0; no cross-spawn 7.0.6.
 - no package named glob.
 - minimatch 11.0.8 for 10.x/11.x consumers, including @expo/fingerprint; minimatch 3.1.5 remains for legacy ESLint plugin ranges.
+- node-forge 1.4.4 (same major; the Expo CLI/dev certificate path previously resolved 1.4.3).
 - terser 5.51.3.
 - ws 7.5.14 for 7.x consumers and ws 8.23.0 for 8.x consumers.
 - Vitest and @vitest/mocker remain 4.1.12, already outside the reviewed affected ranges.
 
-The registry-enabled [lockfile refresh run 46841754538](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46841754538) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA a75f2f0024491b06d86db7da5b98fb4792a92611. Inspection confirms the versions above, no glob package and no minimatch 10.2.6 package. The lockfile was not hand-edited.
+The registry-enabled [lockfile refresh run 46841754538](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46841754538) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA a75f2f0024491b06d86db7da5b98fb4792a92611 before the node-forge update. The node-forge 1.4.4 override was added afterwards; a fresh registry-enabled lockfile refresh is required before that version can be claimed in the generated lockfile. No lockfile was hand-edited.
+
+### Low-severity node-forge finding
+
+The low finding was [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), affecting node-forge versions through 1.4.3 and fixed in 1.4.4. The lockfile path is in the Expo CLI/dev certificate tooling graph (the current snapshot includes selfsigned and node-forge). PR #71 adds an unscoped node-forge 1.4.4 override, which stays within the node-forge 1.x API line. The final lockfile refresh and exact-head audit must confirm that no 1.4.3 copy remains. The security workflow now emits the full pnpm audit JSON so low-severity findings are visible rather than only summarized.
 
 ### Expo minimatch compatibility review
 
@@ -27,7 +32,7 @@ The prior 10.2.6 exception is removed. The upstream Expo fingerprint source impo
 - [Expo fingerprint options](https://github.com/expo/expo/blob/main/packages/@expo/fingerprint/src/Options.ts)
 - [minimatch 11.0.8 class implementation](https://github.com/isaacs/minimatch/blob/v11.0.8/src/index.ts)
 
-PR #71 now explicitly overrides the @expo/fingerprint minimatch dependency to 11.0.8. This is a cross-major override beyond the package's declared 10.x range; the source API review is not a substitute for the repository's full mobile tests and build. The new dependency-resolution guard verifies that the generated lockfile contains minimatch 11.0.8 and no 10.2.6.
+PR #71 now explicitly overrides the @expo/fingerprint minimatch dependency to 11.0.8. This is a cross-major override beyond the package's declared 10.x range; the source API review is not a substitute for the repository's full mobile tests and build. The new dependency-resolution guard verifies the patched cross-spawn, minimatch, node-forge, terser and ws resolutions and rejects reintroduced glob.
 
 The previous pnpm audit ignore for GHSA-g3hv-75wg-m249 and the dependency-review allowlist have both been removed. The security workflow now fails on all moderate-or-higher advisories and runs the new dependency-resolution guard. Exact-head quality/security checks after the generated lockfile commit still require a human-authored synchronization commit because the automation-authored lockfile commit produced action_required runs without jobs. No advisory or Dependabot alert is claimed resolved until fresh exact-head checks pass and an authorized administrator rechecks live Dependabot alerts.
 
