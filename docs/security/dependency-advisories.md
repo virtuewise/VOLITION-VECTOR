@@ -18,11 +18,11 @@ PR #71 now proposes the following generated lockfile resolutions:
 - ws 7.5.14 for 7.x consumers and ws 8.23.0 for 8.x consumers.
 - Vitest and @vitest/mocker remain 4.1.12, already outside the reviewed affected ranges.
 
-The registry-enabled [lockfile refresh run 46841754538](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46841754538) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA a75f2f0024491b06d86db7da5b98fb4792a92611 before the node-forge update. The node-forge 1.4.4 override was added afterwards; a fresh registry-enabled lockfile refresh is required before that version can be claimed in the generated lockfile. No lockfile was hand-edited.
+The registry-enabled [lockfile refresh run 46842452073](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46842452073) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA b5f1dd77682a2e8ed164a6e2393921e583b847b4. Inspection confirms the versions above, node-forge 1.4.4, no glob package and no minimatch 10.2.6 package. The lockfile was not hand-edited.
 
 ### Low-severity node-forge finding
 
-The low finding was [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), affecting node-forge versions through 1.4.3 and fixed in 1.4.4. The lockfile path is in the Expo CLI/dev certificate tooling graph (the current snapshot includes selfsigned and node-forge). PR #71 adds an unscoped node-forge 1.4.4 override, which stays within the node-forge 1.x API line. The final lockfile refresh and exact-head audit must confirm that no 1.4.3 copy remains. The security workflow now emits the full pnpm audit JSON so low-severity findings are visible rather than only summarized.
+The low finding was [GHSA-w73w-hhm4-q25p](https://github.com/advisories/GHSA-w73w-hhm4-q25p), affecting node-forge versions through 1.4.3 and fixed in 1.4.4. The lockfile path is in the Expo CLI/dev certificate tooling graph (the current snapshot includes selfsigned and node-forge). PR #71 adds an unscoped node-forge 1.4.4 override, which stays within the node-forge 1.x API line. The generated PR #71 lockfile now contains only node-forge 1.4.4; exact-head security scanning must still confirm the audit result. The security workflow now emits the full pnpm audit JSON so low-severity findings are visible rather than only summarized.
 
 ### Expo minimatch compatibility review
 
