@@ -33,7 +33,10 @@ export interface InvitationRepository {
     readonly expiresAt: Date;
   }): Promise<CreatedInvitation>;
 
-  /** Revoke only a still-pending invitation after delivery fails. */
+  /**
+   * Revoke only a still-pending invitation after delivery fails. The adapter
+   * must reload and authorize this actor before the tenant-scoped mutation.
+   */
   revokePendingInvitation(input: {
     readonly organizationId: string;
     readonly actorAccountId: string;
