@@ -266,7 +266,53 @@ describe("PostgresInvitationRepository", () => {
       expect.stringContaining("INSERT INTO audit_events"),
       "COMMIT",
     ]);
+    expect(query.mock.calls[8]?.[1]).toEqual([
+      organizationId,
+      accountId,
+      "organization.invitation.accepted",
+      "organization_membership",
+      "membership-1",
+      null,
+      JSON.stringify({ invitationId: "invitation-1", role: "member" }),
+    ]);
+    expect(query.mock.calls[8]?.[1]).not.toContain(invitedEmail);
+    expect(query.mock.calls[8]?.[1]).not.toContain(tokenHash);
     expect(release).toHaveBeenCalledWith(undefined);
+  });
+
+  it("rolls back invitation creation when the shared audit insert returns no row", async () => {
+    const { pool, query } = createPool([
+      [],
+      [],
+      [],
+      [{ role: "owner", status: "active" }],
+      [{ active_owner_count: 1 }],
+      [],
+      [],
+      [
+        {
+          id: "invitation-1",
+          expires_at: new Date("2026-11-12T00:00:00Z"),
+        },
+      ],
+      [],
+      [],
+    ]);
+    const repository = new PostgresInvitationRepository(pool, () => true);
+
+    await expect(
+      repository.createPendingInvitation({
+        organizationId,
+        invitedEmail,
+        role: "member",
+        tokenHash,
+        invitedByAccountId: accountId,
+        expiresAt: new Date("2026-11-12T00:00:00Z"),
+      }),
+    ).rejects.toThrow("did not return the inserted audit event");
+
+    expect(query.mock.calls.at(-2)?.[0]).toContain("INSERT INTO audit_events");
+    expect(query.mock.calls.at(-1)?.[0]).toBe("ROLLBACK");
   });
 
   it("rolls back and creates no membership for an expired invitation", async () => {
