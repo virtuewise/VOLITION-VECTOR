@@ -14,7 +14,8 @@
     "lint": "turbo lint",
     "test": "vitest run --passWithNoTests",
     "format:check": "prettier --check .",
-    "clean": "turbo clean"
+    "clean": "turbo clean",
+    "security:check-dependency-overrides": "node scripts/check-dependency-overrides.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.0",
