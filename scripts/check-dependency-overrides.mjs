@@ -92,7 +92,7 @@ export function assertPatchedDependencyResolutions(lockfile) {
   }
 
   const crossSpawn = assertVersions(packages, "cross-spawn", ["7.1.0"]);
-  const minimatch = assertVersions(packages, "minimatch", ["11.0.8", "3.1.5"]);
+  const minimatch = assertVersions(packages, "minimatch", ["11.0.8", "4.2.5"]);
   const nodeForge = assertVersions(packages, "node-forge", ["1.4.4"]);
   const terser = assertVersions(packages, "terser", ["5.51.3"]);
   const ws = assertVersions(packages, "ws", ["7.5.14", "8.23.0"]);
@@ -111,6 +111,24 @@ export function assertPatchedDependencyResolutions(lockfile) {
     );
   }
 
+  const legacyEslintSnapshots = snapshots.filter((entry) =>
+    [
+      "eslint-plugin-import@",
+      "eslint-plugin-jsx-a11y@",
+      "eslint-plugin-react@",
+    ].some((prefix) => entry.key.startsWith(prefix)),
+  );
+  if (
+    legacyEslintSnapshots.length !== 3 ||
+    legacyEslintSnapshots.some(
+      (entry) => snapshotDependency(entry, "minimatch") !== "4.2.5",
+    )
+  ) {
+    throw new Error(
+      "All three ESLint plugin snapshots must resolve minimatch@4.2.5.",
+    );
+  }
+
   return {
     crossSpawn,
     minimatch,
@@ -118,6 +136,7 @@ export function assertPatchedDependencyResolutions(lockfile) {
     terser,
     ws,
     expoFingerprintSnapshots: expoFingerprintSnapshots.length,
+    legacyEslintSnapshots: legacyEslintSnapshots.length,
   };
 }
 
@@ -135,6 +154,8 @@ if (process.argv[1] && resolve(process.argv[1]) === scriptPath) {
         result.crossSpawn.join(", ") +
         "; minimatch " +
         result.minimatch.join(", ") +
+        "; ESLint plugin snapshots " +
+        result.legacyEslintSnapshots +
         "; node-forge " +
         result.nodeForge.join(", ") +
         "; terser " +
