@@ -52,7 +52,7 @@ export class AuditEventInputError extends Error {
 }
 
 const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-b]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EVENT_NAME_PATTERN = /^[a-z][a-z0-9_.-]{0,159}$/;
 const RESOURCE_TYPE_PATTERN = /^[a-z][a-z0-9_.-]{0,119}$/;
 const METADATA_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
@@ -71,7 +71,7 @@ function requiredText(
   pattern?: RegExp,
 ): string {
   if (typeof value !== "string") {
-    throw new AuditEventInputError(\`${field} must be text.\`);
+    throw new AuditEventInputError(field + " must be text.");
   }
 
   const normalized = value.trim();
@@ -80,7 +80,7 @@ function requiredText(
     normalized.length > maximumLength ||
     (pattern !== undefined && !pattern.test(normalized))
   ) {
-    throw new AuditEventInputError(\`${field} is invalid.\`);
+    throw new AuditEventInputError(field + " is invalid.");
   }
 
   return normalized;
