@@ -36,6 +36,7 @@ export interface InvitationRepository {
   /** Revoke only a still-pending invitation after delivery fails. */
   revokePendingInvitation(input: {
     readonly organizationId: string;
+    readonly actorAccountId: string;
     readonly invitationId: string;
     readonly revokedAt: Date;
   }): Promise<void>;
@@ -225,6 +226,7 @@ export class InvitationApplicationService {
       try {
         await this.dependencies.repository.revokePendingInvitation({
           organizationId: input.organizationId,
+          actorAccountId: input.actorAccountId,
           invitationId: invitation.id,
           revokedAt: this.clock(),
         });
