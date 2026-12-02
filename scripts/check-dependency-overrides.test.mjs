@@ -8,7 +8,7 @@ packages:
     resolution: {}
   minimatch@11.0.8:
     resolution: {}
-  minimatch@3.1.5:
+  minimatch@4.2.5:
     resolution: {}
   node-forge@1.4.4:
     resolution: {}
@@ -26,17 +26,27 @@ snapshots:
   eslint@10.14.0:
     dependencies:
       minimatch: 11.0.8
+  eslint-plugin-import@2.32.0:
+    dependencies:
+      minimatch: 4.2.5
+  eslint-plugin-jsx-a11y@6.10.2:
+    dependencies:
+      minimatch: 4.2.5
+  eslint-plugin-react@7.37.5:
+    dependencies:
+      minimatch: 4.2.5
 `;
 
 describe("patched dependency resolution guard", () => {
   it("accepts the exact reviewed patch-level resolutions", () => {
     expect(assertPatchedDependencyResolutions(safeLockfile)).toMatchObject({
       crossSpawn: ["7.1.0"],
-      minimatch: ["11.0.8", "3.1.5"],
+      minimatch: ["11.0.8", "4.2.5"],
       nodeForge: ["1.4.4"],
       terser: ["5.51.3"],
       ws: ["7.5.14", "8.23.0"],
       expoFingerprintSnapshots: 1,
+      legacyEslintSnapshots: 3,
     });
   });
 
@@ -52,6 +62,13 @@ describe("patched dependency resolution guard", () => {
   it("rejects an affected minimatch 11.0.7 resolution", () => {
     const lockfile = safeLockfile.replaceAll("11.0.8", "11.0.7");
     expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
+      /minimatch lockfile versions differ/i,
+    );
+  });
+
+  it("rejects an affected minimatch 3.1.5 resolution", () => {
+    const oldMinimatch = safeLockfile.replaceAll("4.2.5", "3.1.5");
+    expect(() => assertPatchedDependencyResolutions(oldMinimatch)).toThrow(
       /minimatch lockfile versions differ/i,
     );
   });
