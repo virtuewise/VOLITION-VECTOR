@@ -42,11 +42,12 @@ The input contract is JSON-like, not a Proxy sandbox. Callers should pass values
 
 - Existing database RLS and append-only triggers remain unchanged.
 - The repository function can be composed with domain writes without managing transaction state itself.
-- PostgresMembershipRepository is the first consumer: membership changes and their audit records use the same tenant transaction. The helper does not automatically instrument other domains; each additional caller must explicitly integrate it and test atomic rollback.
+- PostgresMembershipRepository and PostgresInvitationRepository are initial consumers: membership changes, invitation creation and invitation acceptance append audit records in the same tenant transaction as their domain mutations. Invitation creation records only the role and invitation identifier, not the invited email or token hash. Invitation revocation remains deferred because the current repository input has no verified actor identity; its contract and authorization boundary must be reviewed before adding an attributed event.
+- The helper does not automatically instrument other domains; each additional caller must explicitly integrate it and test atomic rollback.
 - Audit read APIs, actor-membership policy, event taxonomy ownership, retention, export, tamper-evident external anchoring and operational alerting remain separate reviewed work.
 - The runtime role's existing INSERT privilege is assumed; no privilege expansion is included.
 
 ## Validation
 
-- Unit tests cover parameterization, tenant and actor identifier validation, event naming, optional fields, metadata bounds, secret-bearing keys, accessor/symbol/hidden fields, cycles, sparse/decorated arrays, null-prototype records, empty database responses and the no-transaction-management invariant. Membership repository tests verify the shared writer is called after the authorized update and that a missing audit row rolls the membership update back.
+- Unit tests cover parameterization, tenant and actor identifier validation, event naming, optional fields, metadata bounds, secret-bearing keys, accessor/symbol/hidden fields, cycles, sparse/decorated arrays, null-prototype records, empty database responses and the no-transaction-management invariant. Membership and invitation repository tests verify the shared writer is called after authorized mutations, avoid placing invitation email/token material in metadata, and ensure a missing audit row rolls the domain transaction back.
 - The existing PostgreSQL RLS integration suite covers tenant-scoped audit insertion/read visibility and rejects cross-tenant access plus UPDATE, DELETE and TRUNCATE. It also checks audit and outbox rollback with a journal transaction.
