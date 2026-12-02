@@ -12,13 +12,28 @@ PR #71 now proposes the following generated lockfile resolutions:
 
 - cross-spawn 7.1.0; no cross-spawn 7.0.6.
 - no package named glob.
-- minimatch 11.0.8 for 10.x/11.x consumers, including @expo/fingerprint; minimatch 3.1.5 remains for legacy ESLint plugin ranges.
+- minimatch 11.0.8 for 10.x/11.x consumers, including @expo/fingerprint. A follow-up override now targets the three ESLint plugin `^3.1.2` ranges with minimatch 4.2.5; the registry-enabled lockfile refresh is pending, so the current lockfile still contains 3.1.5 until the workflow commits the regenerated file.
 - node-forge 1.4.4 (same major; the Expo CLI/dev certificate path previously resolved 1.4.3).
 - terser 5.51.3.
 - ws 7.5.14 for 7.x consumers and ws 8.23.0 for 8.x consumers.
 - Vitest and @vitest/mocker remain 4.1.12, already outside the reviewed affected ranges.
 
 The registry-enabled [lockfile refresh run 46842452073](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46842452073) succeeded with pinned pnpm 12.18.0 and generated lockfile SHA b5f1dd77682a2e8ed164a6e2393921e583b847b4. Inspection confirms the versions above, node-forge 1.4.4, no glob package and no minimatch 10.2.6 package. The lockfile was not hand-edited.
+
+## Additional minimatch 3.x remediation — 2026-12-02
+
+The latest main-branch Dependabot grouped update [run 46738275231](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/46738275231) reported `No update possible for glob 14.0.2` and `No update possible for minimatch 3.1.5`. Its updater identified 4.2.5 as the lowest security-fix version for minimatch, but the three parent packages declare a `^3.1.2` range.
+
+The exact parent manifests were inspected:
+- `eslint-plugin-import@2.32.0` declares `minimatch: ^3.1.2`.
+- `eslint-plugin-jsx-a11y@6.10.2` declares `minimatch: ^3.1.2`.
+- `eslint-plugin-react@7.37.5` declares `minimatch: ^3.1.2`.
+
+The upstream `minimatch@4.2.5` package declares Node `>=10` and retains the callable CommonJS matcher and `Minimatch` class, including the `pattern`, `negate` and `match` members used by the reviewed compatibility path. The workspace runs Node 26. This is a deliberate cross-major override outside the three packages' declared semver range; source inspection alone is not acceptance evidence.
+
+PR #71 now adds `minimatch@^3.1.2 -> 4.2.5` to `pnpm-workspace.yaml`. The lockfile refresh is running through [.github/workflows/pnpm-lock-refresh.yml](https://github.com/virtuewise/VOLITION-VECTOR/blob/fix/deps-glob-minimatch-nov-2026/.github/workflows/pnpm-lock-refresh.yml), using pinned pnpm 12.18.0; the lockfile must not be hand-edited. The dependency-resolution guard now requires exactly minimatch 4.2.5 and 11.0.8 and verifies that all three ESLint plugin snapshots resolve 4.2.5.
+
+**Status: remediation proposed; generated lockfile and full compatibility checks pending.** The current generated lockfile SHA b5f1dd77682a2e8ed164a6e2393921e583b847b4 still contains minimatch 3.1.5 until the refresh workflow commits the new graph. No Dependabot alert is claimed resolved. The refreshed exact head must pass frozen install, formatting, lint, strict typecheck, unit tests, build, pnpm audit, dependency review, secret scan and CodeQL before human review.
 
 ### Low-severity node-forge finding
 
@@ -132,8 +147,10 @@ the unused glob override, then committed
 - The generated lockfile contains no package named `glob` at any version.
   It retains `fast-glob@3.3.1` and `is-glob@4.0.3`; these are distinct
   packages and are not the `glob` package covered by GHSA-3g3m or GHSA-5j98.
-- `minimatch@3.1.5` remains on an older transitive path; the reviewed
-  advisories' patched ranges include that version.
+- `minimatch@3.1.5` remains in the historical pre-follow-up lockfile for
+  three ESLint plugin paths. The 2026-12-02 PR #71 follow-up adds the
+  `^3.1.2 -> 4.2.5` override; the generated lockfile and compatibility
+  checks are still pending.
 - `picomatch@2.3.2` and `picomatch@4.0.7` remain in the lockfile. The
   advisory was subsequently withdrawn; this is not a package patch or a
   claim that the resolved versions changed.
@@ -276,9 +293,11 @@ runner with pinned `pnpm@12.18.0`, using
 `pnpm install --lockfile-only --ignore-scripts`. It must not be hand-edited.
 
 The refreshed head must pass frozen installation, formatting, lint, strict
-typecheck, tests, build, dependency review with no GHSA allowlist, pnpm audit with no ignored advisory, secret scanning, CodeQL and PostgreSQL tenant integration where applicable. The withdrawn picomatch advisory does not block the current audit. The
-only documented audit exception is the moderate Expo minimatch finding
-GHSA-g3hv-75wg-m249, which remains a human-review item.
+typecheck, tests, build, dependency review with no GHSA allowlist, pnpm audit with no ignored advisory, secret scanning, CodeQL and PostgreSQL tenant integration where applicable. The withdrawn picomatch advisory does not block the current audit. No pnpm audit ignore or dependency-review GHSA allowlist is configured. The
+Expo fingerprint path is overridden to minimatch 11.0.8; the three ESLint
+plugin paths are being moved from 3.1.5 to 4.2.5. Both resolutions require
+fresh exact-head audit and full compatibility validation. Live Dependabot
+alerts remain unverified.
 
 ## Alert visibility limitation
 
