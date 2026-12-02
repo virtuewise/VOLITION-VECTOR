@@ -203,7 +203,6 @@ export class PostgresMembershipRepository {
         resourceType: "organization_membership",
         resourceId: updated.id,
         metadata: {
-          targetAccountId: input.targetAccountId,
           previousRole: target.role,
           role: updated.role,
           previousStatus: target.status,
