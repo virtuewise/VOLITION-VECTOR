@@ -44,6 +44,11 @@ type JsonValue =
   | JsonValue[]
   | { readonly [key: string]: JsonValue };
 
+interface MetadataBudget {
+  nodes: number;
+  stringCharacters: number;
+}
+
 export class AuditEventInputError extends Error {
   constructor(message: string) {
     super(message);
@@ -76,6 +81,8 @@ const SENSITIVE_METADATA_KEY_PATTERN = new RegExp(
   "i",
 );
 const MAX_METADATA_DEPTH = 8;
+const MAX_METADATA_NODES = 2_000;
+const MAX_METADATA_TEXT_UNITS = 16 * 1_024;
 const MAX_METADATA_OBJECT_KEYS = 64;
 const MAX_METADATA_ARRAY_ITEMS = 100;
 const MAX_METADATA_STRING_LENGTH = 2_048;
@@ -125,13 +132,22 @@ function cloneJsonValue(
   value: unknown,
   depth: number,
   ancestors: WeakSet<object>,
+  budget: MetadataBudget,
 ): JsonValue {
+  budget.nodes += 1;
+  if (budget.nodes > MAX_METADATA_NODES) {
+    throw new AuditEventInputError("Audit metadata exceeds the maximum node count.");
+  }
   if (depth > MAX_METADATA_DEPTH) {
     throw new AuditEventInputError("Audit metadata exceeds the maximum depth.");
   }
 
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "string") {
+    budget.stringCharacters += value.length;
+    if (budget.stringCharacters > MAX_METADATA_TEXT_UNITS) {
+      throw new AuditEventInputError("Audit metadata exceeds the maximum text size.");
+    }
     if (value.length > MAX_METADATA_STRING_LENGTH) {
       throw new AuditEventInputError(
         "Audit metadata contains an oversized string.",
@@ -201,7 +217,9 @@ function cloneJsonValue(
             "Audit metadata arrays must contain own data elements.",
           );
         }
-        copy.push(cloneJsonValue(descriptor.value, depth + 1, ancestors));
+        copy.push(
+          cloneJsonValue(descriptor.value, depth + 1, ancestors, budget),
+        );
       }
       return copy;
     }
@@ -229,6 +247,10 @@ function cloneJsonValue(
           "Audit metadata contains an unsupported field name.",
         );
       }
+      budget.stringCharacters += key.length;
+      if (budget.stringCharacters > MAX_METADATA_TEXT_UNITS) {
+        throw new AuditEventInputError("Audit metadata exceeds the maximum text size.");
+      }
       if (SENSITIVE_METADATA_KEY_PATTERN.test(key)) {
         throw new AuditEventInputError(
           "Audit metadata must not contain secret-bearing fields.",
@@ -245,7 +267,12 @@ function cloneJsonValue(
           "Audit metadata fields must be enumerable own data properties.",
         );
       }
-      copy[key] = cloneJsonValue(descriptor.value, depth + 1, ancestors);
+      copy[key] = cloneJsonValue(
+        descriptor.value,
+        depth + 1,
+        ancestors,
+        budget,
+      );
     }
     return copy;
   } finally {
@@ -263,7 +290,10 @@ function serializeMetadata(
       throw new AuditEventInputError("Audit metadata must be a JSON object.");
     }
 
-    const copy = cloneJsonValue(value, 0, new WeakSet<object>());
+    const copy = cloneJsonValue(value, 0, new WeakSet<object>(), {
+      nodes: 0,
+      stringCharacters: 0,
+    });
     if (copy === null || typeof copy !== "object" || Array.isArray(copy)) {
       throw new AuditEventInputError("Audit metadata must be a JSON object.");
     }
