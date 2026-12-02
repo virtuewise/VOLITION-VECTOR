@@ -9,7 +9,9 @@ overrides:
   "cross-spawn@^7.0.0": "7.1.0"
   "minimatch@^10.0.0": "11.0.8"
   "minimatch@^11.0.4": "11.0.8"
+  # Vite 7 accepts Terser ^5.16.0 and Metro consumes the same 5.x API.
   terser: "5.51.3"
+  # Keep Metro/React Native's ws 7.x and Expo's ws 8.x consumers in-major.
   "ws@^7.0.0": "7.5.14"
   "ws@^8.0.0": "8.23.0"
   # Expo SDK 58.0.25's fingerprint package drops glob. Keep its declared
