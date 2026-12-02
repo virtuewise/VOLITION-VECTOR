@@ -47,7 +47,6 @@ const auditEvent = {
   resource_id: "target-membership",
   request_id: null,
   metadata: {
-    targetAccountId,
     previousRole: "member",
     role: "viewer",
     previousStatus: "active",
