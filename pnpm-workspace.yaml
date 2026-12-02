@@ -7,6 +7,7 @@ packages:
 
 overrides:
   "cross-spawn@^7.0.0": "7.1.0"
+  "minimatch@^3.1.2": "4.2.5"
   "minimatch@^10.0.0": "11.0.8"
   "minimatch@^11.0.4": "11.0.8"
   # Vite 7 accepts Terser ^5.16.0 and Metro consumes the same 5.x API.
