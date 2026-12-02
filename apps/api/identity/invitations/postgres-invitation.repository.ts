@@ -2,13 +2,16 @@ import {
   PostgresInvitationRepository,
   type TenantConnectionPool,
 } from "@volition/database";
-import { canManageOrganizationMembership } from "@volition/permissions";
+import {
+  canAccessOrganization,
+  canManageOrganizationMembership,
+} from "@volition/permissions";
 import type { InvitationRepository } from "./invitation.service.js";
 
 /**
  * API adapter that reuses the shared organization membership policy. The
  * repository reloads actor membership under the organization mutation lock
- * and evaluates this policy inside the same PostgreSQL transaction as create.
+ * and evaluates the create or revoke policy inside the same PostgreSQL transaction.
  */
 export class PostgresInvitationRepositoryAdapter implements InvitationRepository {
   private readonly repository: PostgresInvitationRepository;
@@ -28,6 +31,15 @@ export class PostgresInvitationRepositoryAdapter implements InvitationRepository
         requestedRole: input.requestedRole,
         activeOwnerCount: input.activeOwnerCount,
       }),
+      (input) =>
+        canAccessOrganization({
+          actorAccountId: input.actorAccountId,
+          organizationId: input.organizationId,
+          resourceOrganizationId: input.organizationId,
+          membershipStatus: input.membershipStatus,
+          role: input.role,
+          permission: "members:manage",
+        }),
     );
   }
 
