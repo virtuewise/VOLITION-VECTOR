@@ -264,6 +264,11 @@ describe("insertAuditEvent", () => {
     const tooManyFields = Object.fromEntries(
       Array.from({ length: 65 }, (_, index) => ["field" + index, index]),
     );
+    const tooManyNodes = {
+      groups: Array.from({ length: 100 }, () =>
+        Array.from({ length: 100 }, () => "x"),
+      ),
+    };
     const tooLarge = Object.fromEntries(
       Array.from({ length: 10 }, (_, index) => [
         "field" + index,
@@ -274,6 +279,7 @@ describe("insertAuditEvent", () => {
     const cases = [
       tooDeep,
       tooManyFields,
+      tooManyNodes,
       tooLarge,
       { note: "x".repeat(2_049) },
       { count: Number.NaN },
