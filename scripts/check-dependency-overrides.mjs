@@ -52,7 +52,12 @@ function snapshotDependency(entry, packageName) {
       continue;
     }
 
-    if (nestedSection !== "dependencies") continue;
+    // pnpm snapshots can record runtime dependencies in either section.
+    // Inspect both so optional paths cannot bypass the advisory guard.
+    if (
+      nestedSection !== "dependencies" &&
+      nestedSection !== "optionalDependencies"
+    ) continue;
     const dependency = new RegExp(
       "^      " + packageName + ":\\s*([^\\s#]+)\\s*$",
     ).exec(line);
