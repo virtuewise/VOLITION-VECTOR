@@ -25,3 +25,11 @@ If the owner later elects to manage CodeQL through version-controlled advanced c
 ## Scope and limitations
 
 CodeQL static analysis does not replace dependency vulnerability monitoring, secret scanning, container/IaC scanning, penetration testing, threat modeling or human review. It does not establish compliance or production readiness. Security findings and alert availability depend on repository settings and GitHub feature entitlement; verify those in the repository UI.
+
+## Current minimatch compatibility review
+
+The 2026-12-02 dependency-remediation branch resolves minimatch to 11.0.8 for the Expo fingerprint path and 4.2.5 for three ESLint plugin paths. Both are deliberate cross-major overrides beyond the relevant consumers' declared ranges. The compatibility rationale and exact lockfile evidence are recorded in `docs/security/dependency-advisories.md`; full mobile, lint, test and build gates remain required evidence.
+
+The dependency-resolution guard in `scripts/check-dependency-overrides.mjs` verifies exact package versions and the Expo/ESLint snapshot paths. It inspects both `dependencies` and `optionalDependencies` sections because pnpm snapshots may record either kind of edge. The global pnpm audit ignore for GHSA-g3hv-75wg-m249 and the dependency-review allowlist have been removed from the proposed remediation.
+
+Disposition: package-tree remediation is proposed in PR #71. Exact-head GitHub Actions pass on the current PR head, but live Dependabot alert status remains unverified. The cross-major overrides require human maintainer/security review; no formal risk acceptance or production-bundle exclusion is claimed.

@@ -6,8 +6,24 @@ packages:
   - "packages/*"
 
 overrides:
-  "glob@^13.0.0": "14.0.2"
-  "minimatch@^10.0.0": "11.0.1"
+  "cross-spawn@^7.0.0": "7.1.0"
+  # eslint-plugin-import, jsx-a11y and react declare ^3.1.2; minimatch 4.2.5
+  # retains the CommonJS matcher and Minimatch class API on Node 26.
+  # The pinned pnpm-lock-refresh workflow is the sole lockfile generator.
+  "minimatch@^3.1.2": "4.2.5"
+  "minimatch@^10.0.0": "11.0.8"
+  "minimatch@^11.0.4": "11.0.8"
+  # Vite 7 accepts Terser ^5.16.0 and Metro consumes the same 5.x API.
+  terser: "5.51.3"
+  # Keep Metro/React Native's ws 7.x and Expo's ws 8.x consumers in-major.
+  "ws@^7.0.0": "7.5.14"
+  "ws@^8.0.0": "8.23.0"
+  # Expo fingerprint imports the named Minimatch class/type and uses pattern,
+  # negate and match; these public APIs remain in minimatch 11.0.8.
+  # The lockfile guard and mobile CI verify this compatibility override.
+  # pnpm-lock-refresh.yml regenerates pnpm-lock.yaml with pinned pnpm; do not hand-edit it.
+  "@expo/fingerprint>minimatch": "11.0.8"
+  node-forge: "1.4.4"
 
 # Explicitly approve only the native build scripts required by this workspace.
 allowBuilds:
