@@ -50,6 +50,17 @@ describe("patched dependency resolution guard", () => {
     });
   });
 
+  it("checks an Expo fingerprint minimatch optional dependency", () => {
+    const lockfile = safeLockfile.replace(
+      "    dependencies:\n      minimatch: 11.0.8",
+      "    optionalDependencies:\n      minimatch: 11.0.8",
+    );
+    expect(assertPatchedDependencyResolutions(lockfile)).toMatchObject({
+      expoFingerprintSnapshots: 1,
+      minimatch: ["11.0.8", "4.2.5"],
+    });
+  });
+
   it("rejects an Expo fingerprint minimatch 10.x resolution", () => {
     const lockfile = safeLockfile
       .replace("minimatch@11.0.8:", "minimatch@10.2.6:")
