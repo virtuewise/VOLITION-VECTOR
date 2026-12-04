@@ -57,7 +57,9 @@ function snapshotDependency(entry, packageName) {
     if (
       nestedSection !== "dependencies" &&
       nestedSection !== "optionalDependencies"
-    ) continue;
+    ) {
+      continue;
+    }
     const dependency = new RegExp(
       "^      " + packageName + ":\\s*([^\\s#]+)\\s*$",
     ).exec(line);
