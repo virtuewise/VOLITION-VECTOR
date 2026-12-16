@@ -87,6 +87,53 @@ describe("assertBalancedJournalEntry", () => {
     ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
   });
 
+  it("rejects indexed accessors without invoking their getter", () => {
+    let getterCalled = false;
+    const lines = [...balancedEntry.lines];
+    Object.defineProperty(lines, "0", {
+      enumerable: true,
+      configurable: true,
+      get() {
+        getterCalled = true;
+        return balancedEntry.lines[0];
+      },
+    });
+
+    expect(() =>
+      assertBalancedJournalEntry({ ...balancedEntry, lines }),
+    ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
+    expect(getterCalled).toBe(false);
+  });
+
+  it("rejects sparse and decorated line arrays", () => {
+    const sparse = new Array(2);
+    const decorated = [...balancedEntry.lines] as typeof balancedEntry.lines & {
+      metadata?: string;
+    };
+    decorated.metadata = "unexpected";
+
+    expect(() =>
+      assertBalancedJournalEntry({ ...balancedEntry, lines: sparse }),
+    ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
+    expect(() =>
+      assertBalancedJournalEntry({ ...balancedEntry, lines: decorated }),
+    ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
+  });
+
+  it("rejects symbol properties and non-standard array prototypes", () => {
+    const withSymbol = [...balancedEntry.lines];
+    Object.defineProperty(withSymbol, Symbol("metadata"), { value: "private" });
+    const customPrototype = [...balancedEntry.lines];
+    Object.setPrototypeOf(customPrototype, { inherited: true });
+
+    expect(() =>
+      assertBalancedJournalEntry({ ...balancedEntry, lines: withSymbol }),
+    ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
+    expect(() =>
+      assertBalancedJournalEntry({ ...balancedEntry, lines: customPrototype }),
+    ).toThrow(expect.objectContaining({ code: "invalid_lines" }));
+  });
+
   it("rejects fractional, zero, negative and unsafe minor-unit amounts", () => {
     for (const amountMinor of [1.25, 0, -1, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() =>
