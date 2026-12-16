@@ -98,6 +98,54 @@ function assertOnlyKeys(
 }
 
 /**
+ * Copy a dense, undecorated array using own data descriptors. This prevents
+ * indexed getters, holes, symbols and caller-defined array properties from
+ * being evaluated or silently accepted during journal-line iteration.
+ *
+ * As with the object validator, this is intended for ordinary data produced
+ * by a trusted parser; JavaScript has no side-effect-free general Proxy test.
+ */
+function asDenseDataArray(value: unknown): unknown[] {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) {
+    throw new JournalEntryValidationError("invalid_lines");
+  }
+
+  const keys = Reflect.ownKeys(value);
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+  if (
+    lengthDescriptor === undefined ||
+    !("value" in lengthDescriptor) ||
+    !Number.isSafeInteger(lengthDescriptor.value) ||
+    lengthDescriptor.value < 2 ||
+    lengthDescriptor.value > MAX_JOURNAL_LINES ||
+    keys.length !== lengthDescriptor.value + 1
+  ) {
+    throw new JournalEntryValidationError("invalid_lines");
+  }
+
+  const length = lengthDescriptor.value as number;
+  const copied: unknown[] = [];
+  for (let index = 0; index < length; index += 1) {
+    const key = String(index);
+    if (!keys.includes(key)) {
+      throw new JournalEntryValidationError("invalid_lines");
+    }
+
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (
+      descriptor === undefined ||
+      !descriptor.enumerable ||
+      !("value" in descriptor)
+    ) {
+      throw new JournalEntryValidationError("invalid_lines");
+    }
+    copied.push(descriptor.value);
+  }
+
+  return copied;
+}
+
+/**
  * Validates the provider-neutral accounting invariant before persistence.
  *
  * The validator accepts unknown input and rejects unknown fields so that
@@ -141,19 +189,12 @@ export function assertBalancedJournalEntry(
     throw new JournalEntryValidationError("invalid_currency");
   }
 
-  const lineValues = entry["lines"];
-  if (
-    !Array.isArray(lineValues) ||
-    lineValues.length < 2 ||
-    lineValues.length > MAX_JOURNAL_LINES
-  ) {
-    throw new JournalEntryValidationError("invalid_lines");
-  }
+  const lineValues = asDenseDataArray(entry["lines"]);
 
   let debits = 0n;
   let credits = 0n;
 
-  for (const lineValue of lineValues as unknown[]) {
+  for (const lineValue of lineValues) {
     const line = asRecord(lineValue, "invalid_lines");
     assertOnlyKeys(line, LINE_KEYS);
 
