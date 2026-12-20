@@ -15,6 +15,10 @@ on:
 
 permissions:
   contents: write
+  # GITHUB_TOKEN-created pushes do not trigger other workflows. This narrowly
+  # grants this same-repository PR job permission to dispatch the validation
+  # workflows explicitly after the generated lockfile commit.
+  actions: write
 
 concurrency:
   group: pnpm-lock-refresh-${{ github.event.pull_request.number }}
@@ -38,8 +42,10 @@ jobs:
       - name: Regenerate lockfile without executing package scripts
         run: pnpm install --lockfile-only --ignore-scripts
       - name: Commit lockfile update
+        id: lockfile
         run: |
           if git diff --quiet -- pnpm-lock.yaml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "pnpm-lock.yaml is already current."
             exit 0
           fi
@@ -48,3 +54,12 @@ jobs:
           git add pnpm-lock.yaml
           git commit -m "chore(deps): refresh pnpm lockfile"
           git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Dispatch quality and security validation for generated lockfile commit
+        if: steps.lockfile.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          gh workflow run quality.yml --repo "$GITHUB_REPOSITORY" --ref "$PR_HEAD_REF"
+          gh workflow run security.yml --repo "$GITHUB_REPOSITORY" --ref "$PR_HEAD_REF"
