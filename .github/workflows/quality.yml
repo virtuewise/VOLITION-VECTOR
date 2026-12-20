@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Allow the lockfile-refresh workflow to explicitly re-run quality checks
+  # after its GITHUB_TOKEN-authored commit (which does not trigger push workflows).
+  workflow_dispatch:
 
 permissions:
   contents: read
