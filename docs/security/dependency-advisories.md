@@ -348,3 +348,47 @@ after merge. No alert is marked dismissed or resolved by this document.
 - https://github.com/expo/expo/tree/sdk-58/packages/%40expo/fingerprint
 - https://github.com/eslint/eslint/issues/21463
 - https://github.com/typescript-eslint/typescript-eslint/issues/13125
+
+
+## Follow-up minimatch advisories — reviewed 2026-12-24
+
+The PR #71 lockfile previously resolved the Expo/10.x/11.x dependency paths to
+minimatch 11.0.8. Public upstream advisory research after the 2026-12-02
+remediation record identified additional findings that post-date that lockfile:
+
+- **GHSA-3924-r96c-gp9w / CVE-2026-141514 (Low):** affects minimatch
+  11.0.6 through 11.0.9; fixed in 11.0.10. This is a GitHub-reviewed
+  advisory. The prior 11.0.8 resolution is inside the affected range.
+- **GHSA-2mvf-44v5-7m6v (Low, maintainer-published):** reported affected
+  through 11.0.10; fix reported in 11.0.11.
+- **GHSA-49wm-jrhm-7jr8 (Low, maintainer-published):** reported affected
+  through 11.0.11; fix reported in 11.0.12.
+- **GHSA-x3pc-7mcg-p4r2 (Moderate, maintainer-published 2026-12-17,
+  not yet listed in the GitHub Advisory Database as checked 2026-12-24):**
+  reported affected from 11.0.8 through 11.0.13; maintainer fix reported
+  in 11.0.14. The issue describes undercounting of optimizer-expanded
+  rows in the matcher cache weight and potential memory exhaustion.
+
+Sources:
+- https://github.com/advisories/GHSA-3924-r96c-gp9w
+- https://github.com/isaacs/minimatch/security/advisories/GHSA-2mvf-44v5-7m6v
+- https://github.com/isaacs/minimatch/security/advisories/GHSA-49wm-jrhm-7jr8
+- https://github.com/isaacs/minimatch/security/advisories/GHSA-x3pc-7mcg-p4r2
+- https://www.greywatch.ai/early-warnings/packages/npm/minimatch/
+
+PR #71 has been updated to target minimatch 11.0.22 for the Expo and
+11.x dependency selectors, with the lockfile guard updated to require
+11.0.22. The 11.0.22 version is reported as a stable release newer than
+the above fixed versions; the registry-enabled pnpm workflow must confirm
+the package exists and resolve it before this is treated as package-tree
+evidence. The separate minimatch 4.2.5 override for three legacy ESLint
+plugin consumers is unchanged.
+
+**Status at 2026-12-24:** manifest and guard updated on the PR branch;
+registry-generated lockfile refresh and all exact-head validation are
+pending. The prior 11.0.8 lockfile and previous passing workflow results
+must not be attributed to the updated head. Do not mark the new maintainer
+advisory or any Dependabot alert resolved until the regenerated lockfile,
+frozen install, full source gates, security audit, and live repository alert
+inventory are checked. The GHSA-x3pc advisory is not yet a GitHub-reviewed
+advisory; record its maintainer-published status distinctly.
