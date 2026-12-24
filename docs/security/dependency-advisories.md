@@ -350,113 +350,28 @@ after merge. No alert is marked dismissed or resolved by this document.
 - https://github.com/typescript-eslint/typescript-eslint/issues/13125
 
 
-## Follow-up minimatch advisories — reviewed 2026-12-24
+## Dependency review update — 2026-12-24
 
-The PR #71 lockfile previously resolved the Expo/10.x/11.x dependency paths to
-minimatch 11.0.8. Public upstream advisory research after the 2026-12-02
-remediation record identified additional findings that post-date that lockfile:
+The registry audit identified and the current lockfile refresh now addresses:
 
-- **GHSA-3924-r96c-gp9w / CVE-2026-141514 (Low):** affects minimatch
-  11.0.6 through 11.0.9; fixed in 11.0.10. This is a GitHub-reviewed
-  advisory. The prior 11.0.8 resolution is inside the affected range.
-- **GHSA-2mvf-44v5-7m6v (Low, maintainer-published):** reported affected
-  through 11.0.10; fix reported in 11.0.11.
-- **GHSA-49wm-jrhm-7jr8 (Low, maintainer-published):** reported affected
-  through 11.0.11; fix reported in 11.0.12.
-- **GHSA-x3pc-7mcg-p4r2 (Moderate, maintainer-published 2026-12-17,
-  not yet listed in the GitHub Advisory Database as checked 2026-12-24):**
-  reported affected from 11.0.8 through 11.0.13; maintainer fix reported
-  in 11.0.14. The issue describes undercounting of optimizer-expanded
-  rows in the matcher cache weight and potential memory exhaustion.
+- Vite 7.3.8: GHSA-p4f5-76q4-ffq7 (Critical).
+- cross-spawn 7.1.1: GHSA-w3gc-668g-rf8f (High).
+- semver 7.8.6: GHSA-rfgr-cjwv-66j6 (Moderate).
+- minimatch 11.0.22: newer than the reported maintainer fixes through 11.0.14.
+- minimatch 4.2.5 remains for three legacy ESLint consumers.
 
-Sources:
-- https://github.com/advisories/GHSA-3924-r96c-gp9w
-- https://github.com/isaacs/minimatch/security/advisories/GHSA-2mvf-44v5-7m6v
-- https://github.com/isaacs/minimatch/security/advisories/GHSA-49wm-jrhm-7jr8
-- https://github.com/isaacs/minimatch/security/advisories/GHSA-x3pc-7mcg-p4r2
-- https://www.greywatch.ai/early-warnings/packages/npm/minimatch/
+The pnpm 12.18.0 lockfile refresh completed in run 51549912003.
+The generated lockfile was inspected and the dependency guard passed.
+The exact-head security workflow then reported zero pnpm audit findings.
+Full quality validation is still required; formatting currently fails.
 
-PR #71 has been updated to target minimatch 11.0.22 for the Expo and
-11.x dependency selectors, with the lockfile guard updated to require
-11.0.22. The 11.0.22 version is reported as a stable release newer than
-the above fixed versions; the registry-enabled pnpm workflow must confirm
-the package exists and resolve it before this is treated as package-tree
-evidence. The separate minimatch 4.2.5 override for three legacy ESLint
-plugin consumers is unchanged.
+The minimatch 4.2.5 cross-major override still requires human review.
+The GHSA-x3pc-7mcg-p4r2 maintainer advisory was published on 2026-12-17;
+it was not yet present in the GitHub-reviewed advisory database when checked.
+Live Dependabot and code-scanning alert inventories remain unverified.
 
-**Status at 2026-12-24:** manifest and guard updated on the PR branch;
-registry-generated lockfile refresh and all exact-head validation are
-pending. The prior 11.0.8 lockfile and previous passing workflow results
-must not be attributed to the updated head. Do not mark the new maintainer
-advisory or any Dependabot alert resolved until the regenerated lockfile,
-frozen install, full source gates, security audit, and live repository alert
-inventory are checked. The GHSA-x3pc advisory is not yet a GitHub-reviewed
-advisory; record its maintainer-published status distinctly.
-
-
-## Additional dependency findings from the 2026-12-24 registry audit
-
-The exact-head security workflow on the interim head
-`5a9ecd5c15930e11b143af4ddb83aa6a5e317e9a` completed a registry-backed
-`pnpm audit --json` and reported three remaining advisories:
-
-- **Vite GHSA-p4f5-76q4-ffq7 / CVE-2026-140097 (Critical):** the lockfile
-  resolved Vite 7.3.7 through Vitest and @vitest/mocker. The GitHub-reviewed
-  advisory affects Vite 7.x before 7.3.8; patch 7.3.8. Although the described
-  exploit requires a network-exposed Vite dev server, the dependency audit
-  remains a blocking finding and no reachability waiver is applied.
-- **cross-spawn GHSA-w3gc-668g-rf8f / CVE-2026-137197 (High):** the
-  lockfile resolved 7.1.0 through ESLint and Expo/React Native paths.
-  The reviewed advisory affects 7.x before 7.1.1; patch 7.1.1.
-- **semver GHSA-rfgr-cjwv-66j6 / CVE-2026-137201 (Moderate):** BullMQ
-  resolved semver 7.8.5; the reviewed advisory affects 7.x before 7.8.6;
-  patch 7.8.6.
-
-Upstream references:
+References:
 - https://github.com/advisories/GHSA-p4f5-76q4-ffq7
 - https://github.com/advisories/GHSA-w3gc-668g-rf8f
 - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
-
-The dependency branch manifest now additionally overrides
-`cross-spawn@^7.0.0` to 7.1.1, `vite@^7.0.0` to 7.3.8, and
-`semver@^7.0.0` to 7.8.6. The resolution guard was updated to require
-those versions, alongside minimatch 11.0.22 and 4.2.5. This is a proposed
-manifest/guard correction only; the lockfile currently still records
-cross-spawn 7.1.0, Vite 7.3.7 and semver 7.8.5 at the time of this record.
-The registry-enabled pnpm-lock-refresh workflow must regenerate it using
-pnpm 12.18.0. After regeneration, re-run frozen install, formatting, lint,
-strict typecheck, tests, build, pnpm audit, dependency review, secret scan,
-CodeQL and applicable PostgreSQL integration tests on the exact new head.
-
-The interim audit's findings are distinct from the newly published
-minimatch maintainer advisory above. No production reachability or
-exploitation claim is made, and no alert is marked resolved. Live GitHub
-Dependabot and code-scanning alert inventories remain to be checked by an
-authorized repository administrator.
-
-
-## Registry lockfile refresh evidence — 2026-12-24
-
-The registry-enabled workflow
-[51549912003](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51549912003)
-completed successfully on the dependency branch. It used the repository-pinned
-pnpm 12.18.0 and regenerated `pnpm-lock.yaml` from the updated workspace
-overrides; the lockfile was not edited manually.
-
-The resulting lockfile blob is
-`862e8b043b75ab582d43f55813fb055154998685`. Direct inspection confirms:
-cross-spawn 7.1.1; Vite 7.3.8; semver 7.8.6 (with semver 6.3.2 retained for
-older consumers); minimatch 11.0.22 and 4.2.5; node-forge 1.4.4;
-terser 5.51.3; ws 7.5.14 and 8.23.0; and no package named glob.
-
-The prior quality and security runs were on the pre-refresh lockfile and
-must not be carried forward. The workflow dispatches associated with the
-automation-authored lockfile commit returned `action_required` without jobs;
-a subsequent human-authored PR-branch documentation synchronization is
-being used to request fresh exact-head checks. The current dependency PR
-remains draft until frozen installation, audit, formatting, lint, strict
-typecheck, tests, build, dependency review, secret scan, CodeQL and relevant
-database integration results are all verified on the same resulting head.
-
-This lockfile record is package-tree evidence only. It does not confirm the
-status of repository-level Dependabot or code-scanning alerts.
+- https://github.com/isaacs/minimatch/security/advisories/GHSA-x3pc-7mcg-p4r2
