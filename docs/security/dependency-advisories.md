@@ -392,3 +392,44 @@ advisory or any Dependabot alert resolved until the regenerated lockfile,
 frozen install, full source gates, security audit, and live repository alert
 inventory are checked. The GHSA-x3pc advisory is not yet a GitHub-reviewed
 advisory; record its maintainer-published status distinctly.
+
+
+## Additional dependency findings from the 2026-12-24 registry audit
+
+The exact-head security workflow on the interim head
+`5a9ecd5c15930e11b143af4ddb83aa6a5e317e9a` completed a registry-backed
+`pnpm audit --json` and reported three remaining advisories:
+
+- **Vite GHSA-p4f5-76q4-ffq7 / CVE-2026-140097 (Critical):** the lockfile
+  resolved Vite 7.3.7 through Vitest and @vitest/mocker. The GitHub-reviewed
+  advisory affects Vite 7.x before 7.3.8; patch 7.3.8. Although the described
+  exploit requires a network-exposed Vite dev server, the dependency audit
+  remains a blocking finding and no reachability waiver is applied.
+- **cross-spawn GHSA-w3gc-668g-rf8f / CVE-2026-137197 (High):** the
+  lockfile resolved 7.1.0 through ESLint and Expo/React Native paths.
+  The reviewed advisory affects 7.x before 7.1.1; patch 7.1.1.
+- **semver GHSA-rfgr-cjwv-66j6 / CVE-2026-137201 (Moderate):** BullMQ
+  resolved semver 7.8.5; the reviewed advisory affects 7.x before 7.8.6;
+  patch 7.8.6.
+
+Upstream references:
+- https://github.com/advisories/GHSA-p4f5-76q4-ffq7
+- https://github.com/advisories/GHSA-w3gc-668g-rf8f
+- https://github.com/advisories/GHSA-rfgr-cjwv-66j6
+
+The dependency branch manifest now additionally overrides
+`cross-spawn@^7.0.0` to 7.1.1, `vite@^7.0.0` to 7.3.8, and
+`semver@^7.0.0` to 7.8.6. The resolution guard was updated to require
+those versions, alongside minimatch 11.0.22 and 4.2.5. This is a proposed
+manifest/guard correction only; the lockfile currently still records
+cross-spawn 7.1.0, Vite 7.3.7 and semver 7.8.5 at the time of this record.
+The registry-enabled pnpm-lock-refresh workflow must regenerate it using
+pnpm 12.18.0. After regeneration, re-run frozen install, formatting, lint,
+strict typecheck, tests, build, pnpm audit, dependency review, secret scan,
+CodeQL and applicable PostgreSQL integration tests on the exact new head.
+
+The interim audit's findings are distinct from the newly published
+minimatch maintainer advisory above. No production reachability or
+exploitation claim is made, and no alert is marked resolved. Live GitHub
+Dependabot and code-scanning alert inventories remain to be checked by an
+authorized repository administrator.
