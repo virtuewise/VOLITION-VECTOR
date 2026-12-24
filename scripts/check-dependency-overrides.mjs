@@ -98,8 +98,10 @@ export function assertPatchedDependencyResolutions(lockfile) {
     );
   }
 
-  const crossSpawn = assertVersions(packages, "cross-spawn", ["7.1.0"]);
+  const crossSpawn = assertVersions(packages, "cross-spawn", ["7.1.1"]);
   const minimatch = assertVersions(packages, "minimatch", ["11.0.22", "4.2.5"]);
+  const vite = assertVersions(packages, "vite", ["7.3.8"]);
+  const semver = assertVersions(packages, "semver", ["6.3.2", "7.8.6"]);
   const nodeForge = assertVersions(packages, "node-forge", ["1.4.4"]);
   const terser = assertVersions(packages, "terser", ["5.51.3"]);
   const ws = assertVersions(packages, "ws", ["7.5.14", "8.23.0"]);
@@ -141,6 +143,8 @@ export function assertPatchedDependencyResolutions(lockfile) {
 
   return {
     crossSpawn,
+    vite,
+    semver,
     minimatch,
     nodeForge,
     terser,
@@ -162,6 +166,10 @@ if (process.argv[1] && resolve(process.argv[1]) === scriptPath) {
       "Patched dependency guard passed: " +
         "cross-spawn " +
         result.crossSpawn.join(", ") +
+        "; vite " +
+        result.vite.join(", ") +
+        "; semver " +
+        result.semver.join(", ") +
         "; minimatch " +
         result.minimatch.join(", ") +
         "; ESLint plugin snapshots " +
