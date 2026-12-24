@@ -433,3 +433,30 @@ minimatch maintainer advisory above. No production reachability or
 exploitation claim is made, and no alert is marked resolved. Live GitHub
 Dependabot and code-scanning alert inventories remain to be checked by an
 authorized repository administrator.
+
+
+## Registry lockfile refresh evidence — 2026-12-24
+
+The registry-enabled workflow
+[51549912003](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51549912003)
+completed successfully on the dependency branch. It used the repository-pinned
+pnpm 12.18.0 and regenerated `pnpm-lock.yaml` from the updated workspace
+overrides; the lockfile was not edited manually.
+
+The resulting lockfile blob is
+`862e8b043b75ab582d43f55813fb055154998685`. Direct inspection confirms:
+cross-spawn 7.1.1; Vite 7.3.8; semver 7.8.6 (with semver 6.3.2 retained for
+older consumers); minimatch 11.0.22 and 4.2.5; node-forge 1.4.4;
+terser 5.51.3; ws 7.5.14 and 8.23.0; and no package named glob.
+
+The prior quality and security runs were on the pre-refresh lockfile and
+must not be carried forward. The workflow dispatches associated with the
+automation-authored lockfile commit returned `action_required` without jobs;
+a subsequent human-authored PR-branch documentation synchronization is
+being used to request fresh exact-head checks. The current dependency PR
+remains draft until frozen installation, audit, formatting, lint, strict
+typecheck, tests, build, dependency review, secret scan, CodeQL and relevant
+database integration results are all verified on the same resulting head.
+
+This lockfile record is package-tree evidence only. It does not confirm the
+status of repository-level Dependabot or code-scanning alerts.
