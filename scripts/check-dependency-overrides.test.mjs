@@ -4,7 +4,13 @@ import { assertPatchedDependencyResolutions } from "./check-dependency-overrides
 const safeLockfile = `lockfileVersion: '9.0'
 
 packages:
-  cross-spawn@7.1.0:
+  cross-spawn@7.1.1:
+    resolution: {}
+  semver@6.3.2:
+    resolution: {}
+  semver@7.8.6:
+    resolution: {}
+  vite@7.3.8:
     resolution: {}
   minimatch@11.0.8:
     resolution: {}
@@ -40,7 +46,7 @@ snapshots:
 describe("patched dependency resolution guard", () => {
   it("accepts the exact reviewed patch-level resolutions", () => {
     expect(assertPatchedDependencyResolutions(safeLockfile)).toMatchObject({
-      crossSpawn: ["7.1.0"],
+      crossSpawn: ["7.1.1"],
       minimatch: ["11.0.8", "4.2.5"],
       nodeForge: ["1.4.4"],
       terser: ["5.51.3"],
@@ -109,7 +115,7 @@ describe("patched dependency resolution guard", () => {
   });
 
   it("rejects an unpatched cross-spawn and reintroduced glob package", () => {
-    const oldCrossSpawn = safeLockfile.replaceAll("7.1.0", "7.0.6");
+    const oldCrossSpawn = safeLockfile.replaceAll("7.1.1", "7.0.6");
     const withGlob = safeLockfile.replace(
       "  minimatch@11.0.8:",
       "  glob@14.0.2:\n    resolution: {}\n  minimatch@11.0.8:",
