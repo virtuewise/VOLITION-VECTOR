@@ -99,7 +99,7 @@ export function assertPatchedDependencyResolutions(lockfile) {
   }
 
   const crossSpawn = assertVersions(packages, "cross-spawn", ["7.1.1"]);
-  const minimatch = assertVersions(packages, "minimatch", ["11.0.22", "4.2.5"]);
+  const minimatch = assertVersions(packages, "minimatch", ["11.0.27", "4.2.5"]);
   const vite = assertVersions(packages, "vite", ["7.3.8"]);
   const semver = assertVersions(packages, "semver", ["6.3.2", "7.8.6"]);
   const nodeForge = assertVersions(packages, "node-forge", ["1.4.4"]);
@@ -112,11 +112,11 @@ export function assertPatchedDependencyResolutions(lockfile) {
   if (
     expoFingerprintSnapshots.length === 0 ||
     expoFingerprintSnapshots.some(
-      (entry) => snapshotDependency(entry, "minimatch") !== "11.0.22",
+      (entry) => snapshotDependency(entry, "minimatch") !== "11.0.27",
     )
   ) {
     throw new Error(
-      "Every @expo/fingerprint snapshot must resolve minimatch@11.0.22.",
+      "Every @expo/fingerprint snapshot must resolve minimatch@11.0.27.",
     );
   }
 

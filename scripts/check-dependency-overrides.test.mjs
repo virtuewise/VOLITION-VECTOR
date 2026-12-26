@@ -12,7 +12,7 @@ packages:
     resolution: {}
   vite@7.3.8:
     resolution: {}
-  minimatch@11.0.22:
+  minimatch@11.0.27:
     resolution: {}
   minimatch@4.2.5:
     resolution: {}
@@ -28,10 +28,10 @@ packages:
 snapshots:
   '@expo/fingerprint@0.21.10(peer@1.0.0)':
     dependencies:
-      minimatch: 11.0.22
+      minimatch: 11.0.27
   eslint@10.14.0:
     dependencies:
-      minimatch: 11.0.22
+      minimatch: 11.0.27
   eslint-plugin-import@2.32.0:
     dependencies:
       minimatch: 4.2.5
@@ -47,7 +47,7 @@ describe("patched dependency resolution guard", () => {
   it("accepts the exact reviewed patch-level resolutions", () => {
     expect(assertPatchedDependencyResolutions(safeLockfile)).toMatchObject({
       crossSpawn: ["7.1.1"],
-      minimatch: ["11.0.22", "4.2.5"],
+      minimatch: ["11.0.27", "4.2.5"],
       nodeForge: ["1.4.4"],
       terser: ["5.51.3"],
       ws: ["7.5.14", "8.23.0"],
@@ -58,26 +58,34 @@ describe("patched dependency resolution guard", () => {
 
   it("checks an Expo fingerprint minimatch optional dependency", () => {
     const lockfile = safeLockfile.replace(
-      "    dependencies:\n      minimatch: 11.0.22",
-      "    optionalDependencies:\n      minimatch: 11.0.22",
+      "    dependencies:\n      minimatch: 11.0.27",
+      "    optionalDependencies:\n      minimatch: 11.0.27",
     );
     expect(assertPatchedDependencyResolutions(lockfile)).toMatchObject({
       expoFingerprintSnapshots: 1,
-      minimatch: ["11.0.22", "4.2.5"],
+      minimatch: ["11.0.27", "4.2.5"],
     });
   });
 
   it("rejects an Expo fingerprint minimatch 10.x resolution", () => {
     const lockfile = safeLockfile
-      .replace("minimatch@11.0.22:", "minimatch@10.2.6:")
-      .replace("minimatch: 11.0.22", "minimatch: 10.2.6");
+      .replace("minimatch@11.0.27:", "minimatch@10.2.6:")
+      .replace("minimatch: 11.0.27", "minimatch: 10.2.6");
     expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
       /minimatch lockfile versions differ/i,
     );
   });
 
-  it("rejects an affected minimatch 11.0.8 resolution", () => {
-    const lockfile = safeLockfile.replaceAll("11.0.22", "11.0.8");
+  it("rejects an affected minimatch 11.0.22 resolution", () => {
+    const lockfile = safeLockfile.replaceAll("11.0.27", "11.0.22");
+    expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
+      /minimatch lockfile versions differ/i,
+    );
+  });
+
+
+  it("rejects minimatch 11.0.24 before the GHSA-p9q2 fix", () => {
+    const lockfile = safeLockfile.replaceAll("11.0.27", "11.0.24");
     expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
       /minimatch lockfile versions differ/i,
     );
@@ -117,8 +125,8 @@ describe("patched dependency resolution guard", () => {
   it("rejects an unpatched cross-spawn and reintroduced glob package", () => {
     const oldCrossSpawn = safeLockfile.replaceAll("7.1.1", "7.0.6");
     const withGlob = safeLockfile.replace(
-      "  minimatch@11.0.22:",
-      "  glob@14.0.2:\n    resolution: {}\n  minimatch@11.0.22:",
+      "  minimatch@11.0.27:",
+      "  glob@14.0.2:\n    resolution: {}\n  minimatch@11.0.27:",
     );
 
     expect(() => assertPatchedDependencyResolutions(oldCrossSpawn)).toThrow(

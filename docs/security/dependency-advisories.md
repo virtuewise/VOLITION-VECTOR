@@ -348,3 +348,17 @@ after merge. No alert is marked dismissed or resolved by this document.
 - https://github.com/expo/expo/tree/sdk-58/packages/%40expo/fingerprint
 - https://github.com/eslint/eslint/issues/21463
 - https://github.com/typescript-eslint/typescript-eslint/issues/13125
+
+
+## New minimatch advisories — 2026-12-26
+
+The minimatch maintainers published two additional moderate advisories on 2026-12-25:
+
+- [GHSA-p9q2-3w37-w9wr](https://github.com/isaacs/minimatch/security/advisories/GHSA-p9q2-3w37-w9wr): superlinear compile-time CPU denial of service; affected versions `>=11.0.0 <11.0.25`, patched in `11.0.25`.
+- [GHSA-69rp-mmxg-f33g](https://github.com/isaacs/minimatch/security/advisories/GHSA-69rp-mmxg-f33g): DFA cache eviction bypass and memory retention; the published affected range includes versions through `11.0.22` and the advisory notes uncertainty about the complete range/fixed release at publication.
+
+The PR #71 lockfile previously resolved `minimatch@11.0.22`, which is affected by the new advisories. The upstream minimatch package manifest checked on 2026-12-26 reports `11.0.27`. This branch therefore proposes `11.0.27` for Expo and other 10.x/11.x dependency paths. That version is above the explicit `11.0.25` fix floor for GHSA-p9q2-3w37-w9wr and outside the published affected range through 11.0.22 for GHSA-69rp-mmxg-f33g.
+
+The workspace override, exact-version guard, regression fixtures and security record are updated together. The pinned registry-enabled pnpm 12.18.0 workflow must regenerate `pnpm-lock.yaml`; the generated lockfile must be inspected and frozen install, audit, formatting, lint, typecheck, tests, builds and security workflows must pass on the same resulting PR head. No lockfile is hand-edited and no GitHub Dependabot alert is claimed resolved by this record.
+
+The `minimatch@4.2.5` override for three legacy ESLint plugin consumers remains a separate cross-major compatibility decision requiring human review.
