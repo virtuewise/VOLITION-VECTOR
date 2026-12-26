@@ -14,11 +14,13 @@
     "lint": "turbo lint",
     "test": "vitest run --passWithNoTests",
     "format:check": "prettier --check .",
-    "clean": "turbo clean"
+    "clean": "turbo clean",
+    "security:check-dependency-overrides": "node scripts/check-dependency-overrides.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.0",
     "@types/react": "19.2.2",
+    "@typescript-eslint/parser": "8.72.2",
     "eslint": "10.14.0",
     "eslint-config-next": "16.4.5",
     "prettier": "3.9.10",

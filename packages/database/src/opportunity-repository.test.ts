@@ -34,7 +34,7 @@ function opportunityRow(
     compensation_max: "120000.00",
     compensation_currency: "ZAR",
     starts_at: null,
-    expires_at: new Date("2026-12-06T00:00:00.000Z"),
+    expires_at: new Date("2099-12-06T00:00:00.000Z"),
     published_at: null,
     created_at: createdAt,
     updated_at: createdAt,
@@ -85,7 +85,7 @@ describe("PostgresOpportunityRepository", () => {
         compensationMin: 90_000,
         compensationMax: 120_000,
         compensationCurrency: "zar",
-        expiresAt: new Date("2026-12-06T00:00:00.000Z"),
+        expiresAt: new Date("2099-12-06T00:00:00.000Z"),
       }),
     ).resolves.toMatchObject({
       id: opportunityId,
