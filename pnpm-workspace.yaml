@@ -23,7 +23,7 @@ overrides:
   # Expo fingerprint imports the named Minimatch class/type and uses pattern,
   # negate and match; these public APIs remain in minimatch 11.0.27.
   # The lockfile guard and mobile CI verify this compatibility override.
-  # pnpm-lock-refresh.yml regenerates pnpm-lock.yaml with pinned pnpm; do not hand-edit it.
+  # pnpm-lock-refresh.yml regenerates pnpm-lock.yaml with pinned pnpm; do not hand-edit it. Recheck registry advisories on every refresh.
   "@expo/fingerprint>minimatch": "11.0.27"
   node-forge: "1.4.4"
 
