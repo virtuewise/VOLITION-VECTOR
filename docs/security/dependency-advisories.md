@@ -349,7 +349,6 @@ after merge. No alert is marked dismissed or resolved by this document.
 - https://github.com/eslint/eslint/issues/21463
 - https://github.com/typescript-eslint/typescript-eslint/issues/13125
 
-
 ## New minimatch advisories — 2026-12-26
 
 The minimatch maintainers published two additional moderate advisories on 2026-12-25:
