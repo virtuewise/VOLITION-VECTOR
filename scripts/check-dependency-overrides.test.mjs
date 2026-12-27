@@ -83,7 +83,6 @@ describe("patched dependency resolution guard", () => {
     );
   });
 
-
   it("rejects minimatch 11.0.24 before the GHSA-p9q2 fix", () => {
     const lockfile = safeLockfile.replaceAll("11.0.27", "11.0.24");
     expect(() => assertPatchedDependencyResolutions(lockfile)).toThrow(
