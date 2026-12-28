@@ -28,7 +28,7 @@ CodeQL static analysis does not replace dependency vulnerability monitoring, sec
 
 ## Current minimatch compatibility review
 
-The 2026-12-02 dependency-remediation branch resolves minimatch to 11.0.8 for the Expo fingerprint path and 4.2.5 for three ESLint plugin paths. Both are deliberate cross-major overrides beyond the relevant consumers' declared ranges. The compatibility rationale and exact lockfile evidence are recorded in `docs/security/dependency-advisories.md`; full mobile, lint, test and build gates remain required evidence.
+The current dependency-remediation branch (PR #71) resolves minimatch to 11.0.27 for the Expo fingerprint path and 4.2.5 for three ESLint plugin paths. Both are deliberate cross-major overrides beyond the relevant consumers' declared ranges. The compatibility rationale and generated lockfile evidence are recorded in `docs/security/dependency-advisories.md`. Frozen installation, formatting, lint, strict typecheck, unit tests, build, dependency audit, dependency review, secret-history scan, PostgreSQL tenant integration, lockfile refresh and runner-policy workflows passed on PR head `120d2f0638a1fba4ac4bc5c870456435ab6fe148`. The minimatch 4.2.5 override still requires explicit human maintainer/security review; automated checks do not replace that decision.
 
 The dependency-resolution guard in `scripts/check-dependency-overrides.mjs` verifies exact package versions and the Expo/ESLint snapshot paths. It inspects both `dependencies` and `optionalDependencies` sections because pnpm snapshots may record either kind of edge. The global pnpm audit ignore for GHSA-g3hv-75wg-m249 and the dependency-review allowlist have been removed from the proposed remediation.
 
