@@ -102,7 +102,7 @@ export function assertPatchedDependencyResolutions(lockfile) {
   const minimatch = assertVersions(packages, "minimatch", ["11.0.27", "4.2.5"]);
   const vite = assertVersions(packages, "vite", ["7.3.8"]);
   const semver = assertVersions(packages, "semver", ["6.3.2", "7.8.6"]);
-  const nodeForge = assertVersions(packages, "node-forge", ["1.4.4"]);
+  const nodeForge = assertVersions(packages, "node-forge", ["1.5.0"]);
   const terser = assertVersions(packages, "terser", ["5.51.3"]);
   const ws = assertVersions(packages, "ws", ["7.5.14", "8.23.0"]);
 
