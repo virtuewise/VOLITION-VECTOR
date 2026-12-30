@@ -1,6 +1,6 @@
 # Dependency advisory remediation record
 
-Last reviewed: 2026-12-27
+Last reviewed: 2026-12-30
 
 This record captures package-version review and advisory dispositions for the workspace lockfile. It does not state that GitHub Dependabot alerts have been dismissed or that the repository has no other vulnerabilities.
 
@@ -375,3 +375,18 @@ Upstream advisory records reviewed for this checkpoint:
 The first post-manifest quality run [51920020110](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51920020110) and security run [51920020219](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51920020219) failed during frozen installation with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`. Their logs show that they ran against the pre-refresh pull-request merge tree while the registry lockfile refresh was still updating the branch; audit, formatting, lint, typecheck, tests and build were skipped. The same lockfile refresh completed successfully afterward. PostgreSQL tenant integration [run 51920020215](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51920020215) and runner policy [run 51920020173](https://github.com/virtuewise/VOLITION-VECTOR/actions/runs/51920020173) passed on the pre-refresh tree.
 
 The first workflow dispatches for the generated lockfile head returned `action_required` without jobs. They require authorized workflow approval/re-dispatch; no checks are inferred from the earlier tree. Fresh exact-head quality, security, CodeQL and full build validation remain required. Live Dependabot and code-scanning alert inventories remain unverified. No alert is claimed resolved, and the cross-major minimatch 4.2.5 override remains a human-review decision.
+
+
+## 2026-12-30 node-forge security update — supersedes 1.4.4 resolution
+
+A new set of GitHub-reviewed node-forge advisories was published or updated on 2026-12-28 through 2026-12-30. The current PR #71 lockfile resolves node-forge 1.4.4, which is not sufficient for these findings:
+
+- [GHSA-6jp5-wpxx-g65c / CVE-2026-159083](https://github.com/advisories/GHSA-6jp5-wpxx-g65c): high severity denial of service from unbounded certificate-chain signature checks; fixed in 1.5.0.
+- [GHSA-9qhm-wq3j-j774 / CVE-2026-159117](https://github.com/advisories/GHSA-9qhm-wq3j-j774): high severity hostname verification issue in forge.http; fixed in 1.5.0.
+- [CVE-2026-161286](https://github.com/advisories/GHSA-7v6x-962f-pq9p): TLS certificate verification bypass in synchronous reply handling; fixed in 1.4.6.
+- [CVE-2026-161287](https://github.com/advisories/GHSA-54mv-5qqw-jjmg): high severity denial of service during X.509 name-constraint checks; fixed in 1.4.6.
+- [CVE-2026-161285](https://ubuntu.com/security/CVE-2026-161285): PKCS#12/X.509 authentication issue; fixed in 1.4.6.
+
+The workspace override is therefore advanced from node-forge 1.4.4 to 1.5.0, the first release that covers the 1.5.0-only certificate-chain and hostname-verification fixes as well as the 1.4.6 fixes. The dependency-resolution guard is updated to require exactly 1.5.0. The package remains within the node-forge 1.x line, but its transitive consumers still require the full frozen-install, audit, lint, typecheck, unit-test, build and integration checks.
+
+**Status:** source constraints updated on PR #71; lockfile regeneration is delegated to the repository's registry-enabled pnpm-lock-refresh.yml workflow using pinned pnpm 12.18.0. Until the generated lockfile shows only the intended patched node-forge resolution and all exact-head checks pass, this is a remediation in progress, not a resolved alert. GitHub Dependabot alert status remains unverified.
