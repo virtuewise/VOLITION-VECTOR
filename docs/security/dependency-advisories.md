@@ -390,3 +390,10 @@ A new set of GitHub-reviewed node-forge advisories was published or updated on 2
 The workspace override is therefore advanced from node-forge 1.4.4 to 1.5.0, the first release that covers the 1.5.0-only certificate-chain and hostname-verification fixes as well as the 1.4.6 fixes. The dependency-resolution guard is updated to require exactly 1.5.0. The package remains within the node-forge 1.x line, but its transitive consumers still require the full frozen-install, audit, lint, typecheck, unit-test, build and integration checks.
 
 **Status:** source constraints updated on PR #71; lockfile regeneration is delegated to the repository's registry-enabled pnpm-lock-refresh.yml workflow using pinned pnpm 12.18.0. Until the generated lockfile shows only the intended patched node-forge resolution and all exact-head checks pass, this is a remediation in progress, not a resolved alert. GitHub Dependabot alert status remains unverified.
+
+
+### Registry-generated lockfile evidence — 2026-12-30
+
+The repository's pnpm-lock-refresh workflow regenerated the PR #71 lockfile after the node-forge override changed to 1.5.0. The resulting lockfile blob is `6e038bf16c90c1714cf90c97fba57d9a3005713c`; inspection of both the package and snapshot sections shows only `node-forge@1.5.0`. The generated branch commit is `72acd062afcc2c8de12f72cd8f9e13a53ca23ada`. The lockfile was produced by the registry-enabled workflow with the repository-pinned pnpm 12.18.0; it was not hand-edited.
+
+GitHub did not return pull-request workflow runs for the automation-authored lockfile commit. This matches the documented GITHUB_TOKEN push-trigger limitation. A human-authored documentation synchronization commit is required to trigger fresh exact-head quality, security and database validation. Until those workflows finish successfully on the synchronized head, the new node-forge advisory remediation is not validated and PR #71 remains draft.
