@@ -379,21 +379,51 @@ The first workflow dispatches for the generated lockfile head returned `action_r
 
 ## 2026-12-30 node-forge security update — supersedes 1.4.4 resolution
 
-A new set of GitHub-reviewed node-forge advisories was published or updated on 2026-12-28 through 2026-12-30. The current PR #71 lockfile resolves node-forge 1.4.4, which is not sufficient for these findings:
+New GitHub-reviewed node-forge advisories were published or updated from
+2026-12-28 through 2026-12-30. The current PR #71 lockfile resolved
+node-forge 1.4.4, which is not sufficient for these findings:
 
-- [GHSA-6jp5-wpxx-g65c / CVE-2026-159083](https://github.com/advisories/GHSA-6jp5-wpxx-g65c): high severity denial of service from unbounded certificate-chain signature checks; fixed in 1.5.0.
-- [GHSA-9qhm-wq3j-j774 / CVE-2026-159117](https://github.com/advisories/GHSA-9qhm-wq3j-j774): high severity hostname verification issue in forge.http; fixed in 1.5.0.
-- [CVE-2026-161286](https://github.com/advisories/GHSA-7v6x-962f-pq9p): TLS certificate verification bypass in synchronous reply handling; fixed in 1.4.6.
-- [CVE-2026-161287](https://github.com/advisories/GHSA-54mv-5qqw-jjmg): high severity denial of service during X.509 name-constraint checks; fixed in 1.4.6.
-- [CVE-2026-161285](https://ubuntu.com/security/CVE-2026-161285): PKCS#12/X.509 authentication issue; fixed in 1.4.6.
+- [GHSA-6jp5-wpxx-g65c / CVE-2026-159083](https://github.com/advisories/GHSA-6jp5-wpxx-g65c):
+  high-severity denial of service from unbounded certificate-chain signature
+  checks; fixed in 1.5.0.
+- [GHSA-9qhm-wq3j-j774 / CVE-2026-159117](https://github.com/advisories/GHSA-9qhm-wq3j-j774):
+  high-severity hostname-verification issue in forge.http; fixed in 1.5.0.
+- [CVE-2026-161286](https://github.com/advisories/GHSA-7v6x-962f-pq9p):
+  TLS certificate-verification bypass in synchronous reply handling; fixed
+  in 1.4.6.
+- [CVE-2026-161287](https://github.com/advisories/GHSA-54mv-5qqw-jjmg):
+  high-severity denial of service during X.509 name-constraint checks; fixed
+  in 1.4.6.
+- [CVE-2026-161285](https://ubuntu.com/security/CVE-2026-161285):
+  PKCS#12/X.509 authentication issue; fixed in 1.4.6.
 
-The workspace override is therefore advanced from node-forge 1.4.4 to 1.5.0, the first release that covers the 1.5.0-only certificate-chain and hostname-verification fixes as well as the 1.4.6 fixes. The dependency-resolution guard is updated to require exactly 1.5.0. The package remains within the node-forge 1.x line, but its transitive consumers still require the full frozen-install, audit, lint, typecheck, unit-test, build and integration checks.
+The workspace override is advanced from node-forge 1.4.4 to 1.5.0, the
+first release covering the 1.5.0-only certificate-chain and hostname fixes
+as well as the 1.4.6 fixes. The dependency-resolution guard now requires
+exactly 1.5.0. This remains within the node-forge 1.x line, but transitive
+consumers still require frozen installation, audit, lint, typecheck,
+unit tests, builds and integration checks.
 
-**Status:** source constraints updated on PR #71; lockfile regeneration is delegated to the repository's registry-enabled pnpm-lock-refresh.yml workflow using pinned pnpm 12.18.0. Until the generated lockfile shows only the intended patched node-forge resolution and all exact-head checks pass, this is a remediation in progress, not a resolved alert. GitHub Dependabot alert status remains unverified.
-
+**Status:** source constraints updated on PR #71. Lockfile regeneration is
+delegated to the registry-enabled pnpm-lock-refresh.yml workflow using pinned
+pnpm 12.18.0. Until the generated lockfile shows only the intended patched
+node-forge resolution and all exact-head checks pass, remediation remains
+in progress. GitHub Dependabot alert status remains unverified.
 
 ### Registry-generated lockfile evidence — 2026-12-30
 
-The repository's pnpm-lock-refresh workflow regenerated the PR #71 lockfile after the node-forge override changed to 1.5.0. The resulting lockfile blob is `6e038bf16c90c1714cf90c97fba57d9a3005713c`; inspection of both the package and snapshot sections shows only `node-forge@1.5.0`. The generated branch commit is `72acd062afcc2c8de12f72cd8f9e13a53ca23ada`. The lockfile was produced by the registry-enabled workflow with the repository-pinned pnpm 12.18.0; it was not hand-edited.
+The repository's pnpm-lock-refresh workflow regenerated the PR #71 lockfile
+after the node-forge override changed to 1.5.0. The resulting lockfile blob is
+`6e038bf16c90c1714cf90c97fba57d9a3005713c`; inspection of both the package
+and snapshot sections shows only node-forge@1.5.0. The generated branch
+commit is `72acd062afcc2c8de12f72cd8f9e13a53ca23ada`. The lockfile was
+produced by the registry-enabled workflow with repository-pinned pnpm
+12.18.0; it was not hand-edited.
 
-GitHub did not return pull-request workflow runs for the automation-authored lockfile commit. This matches the documented GITHUB_TOKEN push-trigger limitation. A human-authored documentation synchronization commit is required to trigger fresh exact-head quality, security and database validation. Until those workflows finish successfully on the synchronized head, the new node-forge advisory remediation is not validated and PR #71 remains draft.
+GitHub did not return pull-request workflow runs for the automation-authored
+lockfile commit. This matches the documented GITHUB_TOKEN push-trigger
+limitation. A human-authored documentation synchronization commit is
+required to trigger fresh exact-head quality, security and database
+validation. Until those workflows finish successfully on the synchronized
+head, the new node-forge advisory remediation is not validated and PR #71
+remains draft.
