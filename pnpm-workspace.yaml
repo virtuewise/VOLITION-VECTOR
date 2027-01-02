@@ -18,8 +18,8 @@ overrides:
   # Vite 7 accepts Terser ^5.16.0 and Metro consumes the same 5.x API.
   terser: "5.51.3"
   # Keep Metro/React Native's ws 7.x and Expo's ws 8.x consumers in-major.
-  "ws@^7.0.0": "7.5.14"
-  "ws@^8.0.0": "8.23.0"
+  "ws@^7.0.0": "7.5.16"
+  "ws@^8.0.0": "8.23.4"
   # Expo fingerprint imports the named Minimatch class/type and uses pattern,
   # negate and match; these public APIs remain in minimatch 11.0.27.
   # The lockfile guard and mobile CI verify this compatibility override.
