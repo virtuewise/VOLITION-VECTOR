@@ -52,8 +52,6 @@ function snapshotDependency(entry, packageName) {
       continue;
     }
 
-    // pnpm snapshots can record runtime dependencies in either section.
-    // Inspect both so optional paths cannot bypass the advisory guard.
     if (
       nestedSection !== "dependencies" &&
       nestedSection !== "optionalDependencies"
@@ -104,7 +102,7 @@ export function assertPatchedDependencyResolutions(lockfile) {
   const semver = assertVersions(packages, "semver", ["6.3.2", "7.8.6"]);
   const nodeForge = assertVersions(packages, "node-forge", ["1.5.0"]);
   const terser = assertVersions(packages, "terser", ["5.51.3"]);
-  const ws = assertVersions(packages, "ws", ["7.5.14", "8.23.0"]);
+  const ws = assertVersions(packages, "ws", ["7.5.16", "8.23.4"]);
 
   const expoFingerprintSnapshots = snapshots.filter((entry) =>
     entry.key.startsWith("@expo/fingerprint@"),
@@ -120,9 +118,6 @@ export function assertPatchedDependencyResolutions(lockfile) {
     );
   }
 
-  // These three plugins still declare minimatch ^3.1.2. The 4.2.5
-  // override is intentionally cross-major and must stay guarded by exact
-  // snapshot checks plus the repository's full lint/test/build gates.
   const legacyEslintSnapshots = snapshots.filter((entry) =>
     [
       "eslint-plugin-import@",
